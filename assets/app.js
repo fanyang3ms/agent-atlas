@@ -32,7 +32,7 @@
   const KEY = 'agent-atlas-v1';
 
   // ---------------- state ----------------
-  const blank = () => ({ v: 1, xp: 0, mastery: {}, days: {}, completed: [], skipped: [], notes: [], flags: {}, frozen: [], placement: { done: false, dismissed: false }, settings: { motion: true }, bread: {}, bstar: {}, deleted: {} });
+  const blank = () => ({ v: 1, xp: 0, mastery: {}, days: {}, completed: [], skipped: [], notes: [], flags: {}, frozen: [], placement: { done: false, dismissed: false }, settings: { motion: true }, bread: {}, bstar: {}, deleted: {}, lread: {}, lstar: {}, lflag: {}, lpath: {}, lclassic: null });
   let S;
   try { S = Object.assign(blank(), JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { S = blank(); }
   let pushTimer = null;
@@ -121,7 +121,7 @@
   }
 
   // ---------------- router ----------------
-  const PAGES = { today: renderToday, tree: renderTree, journal: renderJournal, briefing: renderBriefing, weekly: renderWeekly, stats: renderStats };
+  const PAGES = { today: renderToday, tree: renderTree, journal: renderJournal, library: renderLibrary, briefing: renderBriefing, weekly: renderWeekly, stats: renderStats };
   function route() {
     const p = (location.hash || '#today').slice(1).split('/')[0];
     const fn = PAGES[p] || renderToday;
@@ -181,6 +181,7 @@
       </div>
     </div>
     <div id="panel"></div>
+    ${classicHTML()}
     ${heatmapHTML()}</div>`;
     $('#app').innerHTML = html;
     bindToday(d, log);
@@ -193,6 +194,18 @@
     const n = b.items.length, r = b.items.filter(i => S.bread[i.id]).length, all = r === n;
     const old = b.date !== TODAY ? ' · ' + b.date + ' 的简报' : '';
     return '<div class="task ' + (all ? 'done' : '') + '" data-step="brief"><div class="ck">' + (all ? '✓' : '') + '</div><div class="tt">📰 今日简报 <span class="chip" style="margin-left:4px">加分项</span><small>' + n + ' 条 · 已读 ' + r + old + '</small></div><em>' + (all ? '✓' : '+' + XP.brief + '/条') + '</em></div>';
+  }
+  function classicHTML() {
+    const x = classicOfDay(); if (!x) return '';
+    return '<div class="glass" id="classic" style="margin-top:18px;padding:16px 18px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px;flex-wrap:wrap"><b>⭐ 今日一篇经典 <span class="chip" style="margin-left:4px">加分项</span></b><a class="btn sm" href="#library">📚 去文库 →</a></div>' + libItemHTML(x, { compact: true }) + '</div>';
+  }
+  function sideLibHTML(id) {
+    const xs = LIB.filter(x => x.nodes.includes(id) && !x.retired).sort((a, b) => (a.nodes[0] === id ? 0 : 1) - (b.nodes[0] === id ? 0 : 1) || a.tier - b.tier || b.heat - a.heat);
+    if (!xs.length) return '';
+    const must = nodeMust(id), done = must.filter(x => libRead(x.id)).length;
+    return '<div style="margin-top:16px"><b class="small">📚 文库 · 必读 ' + done + '/' + must.length + (nodeMustDone(id) ? ' ✓ 挑战奖励翻倍' : '') + '</b>'
+      + xs.slice(0, 8).map(x => '<div class="side-lib"><span class="pill ' + TIER[x.tier].cls + '">' + TIER[x.tier].n + '</span><a href="' + esc(x.url) + '" target="_blank" rel="noopener" data-lopen="' + x.id + '">' + esc(x.title) + '</a>' + (libRead(x.id) ? '<span style="color:var(--ok)">✓</span>' : '<button class="btn sm" data-lread="' + x.id + '">+' + TIER[x.tier].xp + '</button>') + '</div>').join('')
+      + (xs.length > 8 ? '<a class="small" href="#library" style="color:var(--c2)">… 还有 ' + (xs.length - 8) + ' 篇，去文库看</a>' : '') + '</div>';
   }
   function taskHTML(step, title, sub, xp, log) {
     return `<div class="task ${log.steps[step] ? 'done' : ''}" data-step="${step}"><div class="ck">${log.steps[step] ? '✓' : ''}</div><div class="tt">${title}<small>${sub}</small></div><em>${log.steps[step] ? '✓' : '+' + xp}</em></div>`;
@@ -207,6 +220,7 @@
   function bindToday(d, log) {
     $$('[data-act="placement"]').forEach(b => b.onclick = startPlacement);
     $$('[data-act="dismissPlacement"]').forEach(b => b.onclick = () => { S.placement.dismissed = true; save(); renderToday(); });
+    const cl = $('#classic'); if (cl) bindLib(cl, () => renderToday());
     if (!d) return;
     const flip = $('#flip');
     flip.onmousemove = e => { const r = flip.getBoundingClientRect(); flip.style.setProperty('--mx', ((e.clientX - r.left) / r.width * 100) + '%'); flip.style.setProperty('--my', ((e.clientY - r.top) / r.height * 100) + '%'); };
@@ -407,12 +421,12 @@
   // ---------------- node challenge ----------------
   function startChallenge(id) {
     const n = nodeById[id];
-    openModal(`<h2 style="margin-bottom:4px">⚔️ 挑战跳级 · ${esc(n.name)}</h2><p class="mute small" style="margin-bottom:16px">3 题全对 → 直接升到 ③ 应用 · +${XP.challenge} XP</p><div id="cbox" class="qwrap"></div>`);
+    openModal(`<h2 style="margin-bottom:4px">⚔️ 挑战跳级 · ${esc(n.name)}</h2><p class="mute small" style="margin-bottom:16px">3 题全对 → 直接升到 ③ 应用 · +${XP.challenge * (nodeMustDone(id) ? 2 : 1)} XP${nodeMustDone(id) ? '（📚✓ 必读读完，奖励翻倍）' : ''}</p><div id="cbox" class="qwrap"></div>`);
     runQuiz($('#cbox'), n.quiz, {
       title: n.name,
       onDone: (score, res) => {
         if (score === n.quiz.length) {
-          raise(id, 3); addXP(XP.challenge); FX.burst(null, null, 160, true);
+          raise(id, 3); addXP(XP.challenge * (nodeMustDone(id) ? 2 : 1)); FX.burst(null, null, 160, true);
           $('#modalBox').innerHTML = `<div class="settle"><div class="big">⚔️</div><h2>挑战成功！</h2><p class="mute">${esc(n.name)} 已升到 ③ 应用，切换到"只看增量"模式</p><br><button class="btn primary" data-close>好</button></div>`;
         } else {
           const miss = n.quiz.filter((_, i) => !res[i]);
@@ -489,7 +503,7 @@
       const core = el('circle', { class: 'core', r: 20, fill: c, 'fill-opacity': [.1, .3, .5, .8, 1][m], stroke: c, 'stroke-width': 2.5, 'stroke-dasharray': dash[n.tier] }, g);
       if (m >= 1) core.setAttribute('filter', 'url(#glow)');
       el('text', { y: 5, 'text-anchor': 'middle', 'font-size': 14, fill: m >= 3 ? '#081018' : '#dfe2f5', 'font-weight': 800 }, g).textContent = glyph[m];
-      el('text', { y: 40, 'text-anchor': 'middle' }, g).textContent = n.name;
+      el('text', { y: 40, 'text-anchor': 'middle' }, g).textContent = n.name + (nodeMustDone(n.id) ? ' 📚✓' : '');
       g.onmousemove = e => { tip.style.opacity = 1; tip.style.left = e.clientX + 16 + 'px'; tip.style.top = e.clientY + 12 + 'px'; tip.innerHTML = `<b style="color:${c}">${esc(n.name)}</b><br><span class="mute">${layerById[n.layer].name} · ${tierName[n.tier]} · ${MLV[m].n} ${MLV[m].name}</span><br>${esc(n.desc)}`; };
       g.onmouseleave = () => tip.style.opacity = 0;
       g.onclick = () => { selNode = n.id; tip.style.opacity = 0; history.replaceState(null, '', '#tree/' + n.id); $$('.node', svg).forEach(x => x.classList.remove('sel')); g.classList.add('sel'); renderSide(); };
@@ -513,8 +527,10 @@
       <div class="mlevels">${[1, 2, 3, 4].map(lv => `<div class="ml ${m >= lv ? 'got' : ''}"><div class="n">${MLV[lv].n}</div><div class="d"><b>${MLV[lv].name}</b><small>${lv === 3 ? esc(n.practice) : lv === 4 ? esc(n.project) : MLV[lv].how}</small></div>${actBtn(lv, m)}</div>`).join('')}</div>
       ${m < 3 ? `<button class="btn primary" style="width:100%;justify-content:center" id="chal">⚔️ 我会了，挑战跳级（3 题）</button>` : ''}
       ${rel.length ? `<div style="margin-top:16px"><b class="small">📚 相关课程卡</b>${rel.map(d => { const f = freshOf(d); return `<div style="display:flex;justify-content:space-between;gap:6px;margin-top:6px;font-size:13px"><span>Day ${d.day} · ${esc(d.card.title)}</span><span class="fresh ${f.cls}" title="${f.label}">${f.label.split(' ')[0]}</span></div>`; }).join('')}</div>` : ''}
+      ${sideLibHTML(n.id)}
       <div style="margin-top:16px"><b class="small">📎 出处</b><ul class="refs">${n.refs.map(r => `<li>${esc(r)}</li>`).join('')}</ul></div>`;
     const c = $('#chal'); if (c) c.onclick = () => startChallenge(n.id);
+    bindLib(side, renderSide);
     $$('[data-lv]', side).forEach(b => b.onclick = () => evidence(n.id, +b.dataset.lv));
   }
   function actBtn(lv, m) {
@@ -577,6 +593,121 @@
   }
   function download(name, text, type) {
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+
+  // ================================================================
+  // LIBRARY (经典文库)
+  // ================================================================
+  const LIB = D.library || [], LPATHS = D.paths || [];
+  const libById = Object.fromEntries(LIB.map(x => [x.id, x]));
+  const TIER = { 1: { n: '必读', cls: 'must', xp: 30 }, 2: { n: '推荐', cls: 'rec', xp: 20 }, 3: { n: '延伸', cls: 'ext', xp: 10 } };
+  const TYPE = { paper: '📄 论文', article: '✍️ 文章', guide: '📘 指南', talk: '🎙️ 演讲', course: '🎓 课程' };
+  const tog = v => !v ? false : (typeof v === 'object' ? !!v.on : true);
+  const libRead = id => !!S.lread[id];
+  const libStar = id => tog(S.lstar[id]);
+  const libFlag = id => tog(S.lflag[id]);
+  const isNew = x => x.added && (parse(TODAY) - parse(x.added)) / 864e5 <= 14;
+  function libFresh(x) {
+    if (x.retired) return { cls: 'old', label: '🕰️ 已被取代' };
+    if (libFlag(x.id)) return { cls: 'warn', label: '⚠️ 你标记了需复核' };
+    if (x.status === 'warn') return { cls: 'warn', label: '⚠️ 需复核' };
+    if (monthsSince((x.verified || x.added).slice(0, 7)) > HALF[x.fresh]) return { cls: 'warn', label: '⚠️ 过保鲜期' };
+    return { cls: 'ok', label: '✅ 当前有效' };
+  }
+  const nodeMust = id => LIB.filter(x => x.tier === 1 && x.nodes[0] === id && !x.retired);
+  const nodeMustDone = id => { const m = nodeMust(id); return m.length > 0 && m.every(x => libRead(x.id)); };
+  const pathDone = p => p.items.every(libRead);
+  function markLibRead(id, e) {
+    if (libRead(id)) return false;
+    const x = libById[id]; S.lread[id] = TODAY;
+    addXP(TIER[x.tier].xp, e);
+    for (const p of LPATHS) if (p.items.includes(id) && pathDone(p) && !S.lpath[p.id]) {
+      S.lpath[p.id] = TODAY; save(); setTimeout(() => { addXP(100); FX.burst(null, null, 160, true); FX.toast(p.emoji + ' 读完路线「' + esc(p.name) + '」+100 XP'); }, 600);
+    }
+    const n = x.nodes[0]; if (n && nodeMustDone(n)) setTimeout(() => FX.toast('📚✓ ' + esc(nodeById[n].name) + ' 的必读全部读完，挑战奖励翻倍'), 900);
+    save(); return true;
+  }
+  function libItemHTML(x, opt = {}) {
+    const read = libRead(x.id), f = libFresh(x), t = TIER[x.tier];
+    const nodes = x.nodes.filter(id => nodeById[id]).map(id => { const n = nodeById[id]; return '<a class="chip" href="#tree/' + id + '" style="border-color:' + layerById[n.layer].color + '88;text-decoration:none">🌌 ' + esc(n.name) + '</a>'; }).join('');
+    const paths = LPATHS.filter(p => p.items.includes(x.id)).map(p => '<span class="chip" style="border-color:' + p.color + '88">' + p.emoji + ' ' + esc(p.name) + ' #' + (p.items.indexOf(x.id) + 1) + '</span>').join('');
+    const compact = opt.compact;
+    return '<div class="bitem glass lib ' + (read ? 'read ' : '') + (f.cls === 'old' ? 'stale' : '') + '">'
+      + '<div class="bi-type">' + (TYPE[x.type] || '📄').split(' ')[0] + '</div><div class="bi-body">'
+      + '<div class="bi-head"><a href="' + esc(x.url) + '" target="_blank" rel="noopener" class="bi-title" data-lopen="' + x.id + '">' + esc(x.title) + ' ↗</a>'
+      + '<span class="pill ' + t.cls + '">' + t.n + '</span>' + (isNew(x) ? '<span class="chip pick">🆕 新入库</span>' : '') + '<span class="lheat" title="热度">' + '🔥'.repeat(x.heat || 1) + '</span></div>'
+      + '<div class="bi-meta"><span>' + esc(x.source) + '</span><span>·</span><span class="mono">' + esc(x.date) + '</span><span class="chip">' + (TYPE[x.type] || '') + '</span><span class="fresh ' + f.cls + '">' + f.label + '</span><span class="chip">⏱ ' + x.minutes + ' min</span><span class="chip">' + '★'.repeat(x.level) + '☆'.repeat(3 - x.level) + '</span></div>'
+      + '<div class="bi-sum">' + esc(x.summary) + '</div>' + (compact ? '' : '<div class="why">💡 为什么读：' + esc(x.why) + '</div>')
+      + (x.retired && x.supersededBy && libById[x.supersededBy] ? '<div class="why" style="background:rgba(148,163,184,.1);color:#cbd5e1">➡️ 已被取代，改读：' + esc(libById[x.supersededBy].title) + '</div>' : '')
+      + '<div class="bi-foot">' + (compact ? '' : nodes + paths) + '<span style="flex:1"></span>'
+      + '<button class="btn sm ghost" data-lflag="' + x.id + '" title="内容过时或链接失效">' + (libFlag(x.id) ? '🚩 已标记' : '🚩') + '</button>'
+      + '<button class="btn sm ghost" data-lstar="' + x.id + '">' + (libStar(x.id) ? '★ 已收藏' : '☆ 稍后读') + '</button>'
+      + '<button class="btn sm ' + (read ? '' : 'primary') + '" data-lread="' + x.id + '" ' + (read ? 'disabled' : '') + '>' + (read ? '✓ 已读' : '✓ 读过了 +' + t.xp) + '</button></div></div></div>';
+  }
+  function bindLib(root, redraw) {
+    $$('[data-lread]', root).forEach(b => b.onclick = e => { if (markLibRead(b.dataset.lread, e)) redraw(); });
+    $$('[data-lopen]', root).forEach(a => a.addEventListener('click', e => { if (markLibRead(a.dataset.lopen, e)) setTimeout(redraw, 300); }));
+    $$('[data-lstar]', root).forEach(b => b.onclick = () => { const id = b.dataset.lstar; S.lstar[id] = { on: !libStar(id), t: Date.now() }; save(); redraw(); });
+    $$('[data-lflag]', root).forEach(b => b.onclick = () => { const id = b.dataset.lflag; const on = !libFlag(id); S.lflag[id] = { on, t: Date.now() }; save(); FX.toast(on ? '🚩 已标记，周日的文库维护会优先复核' : '已取消标记'); redraw(); });
+  }
+  // 今日一篇经典：当前课程节点的未读必读 → 新入库 → 高热度必读
+  function classicOfDay() {
+    const log = S.days[TODAY]; const node = log && log.day ? dayObj(log.day).node : null;
+    const unread = LIB.filter(x => !libRead(x.id) && !x.retired);
+    const pick = (unread.filter(x => node && x.nodes.includes(node) && x.tier === 1)[0])
+      || unread.filter(isNew).sort((a, b) => b.heat - a.heat)[0]
+      || unread.filter(x => x.tier === 1).sort((a, b) => b.heat - a.heat || a.id.localeCompare(b.id))[0]
+      || unread[0];
+    if (!pick) return null;
+    return S.lclassic && S.lclassic.date === TODAY && libById[S.lclassic.id] ? libById[S.lclassic.id] : (S.lclassic = { date: TODAY, id: pick.id }, pick);
+  }
+  let lTab = 'paths', lTier = 0, lType = '', lQ = '', lOpen = null;
+  function renderLibrary() {
+    const total = LIB.length, read = LIB.filter(x => libRead(x.id)).length, must = LIB.filter(x => x.tier === 1), mustRead = must.filter(x => libRead(x.id)).length;
+    const log = (D.libraryChangelog || []).slice(-1)[0];
+    const tab = (k, t) => '<button class="btn sm ' + (lTab === k ? 'primary' : '') + '" data-ltab="' + k + '">' + t + '</button>';
+    let body = '';
+    if (lTab === 'paths') {
+      body = LPATHS.map(p => {
+        const n = p.items.filter(libRead).length, open = lOpen === p.id;
+        const dots = p.items.map((id, i) => '<span class="st ' + (libRead(id) ? 'd' : '') + '" title="' + esc(libById[id].title) + '">' + (i + 1) + '</span>').join('<span class="ln"></span>');
+        return '<div class="lpath glass" style="--c:' + p.color + '"><div class="lp-head" data-lpath="' + p.id + '"><span class="lp-e">' + p.emoji + '</span><div class="lp-t"><b>' + esc(p.name) + (S.lpath[p.id] ? ' <span class="chip" style="border-color:' + p.color + '">🏅 已完成</span>' : '') + '</b><span class="mute small">' + esc(p.desc) + '</span></div>'
+          + '<div class="lp-dots">' + dots + '</div><span class="mono small mute">' + n + '/' + p.items.length + '</span><span class="mute">' + (open ? '▾' : '▸') + '</span></div>'
+          + (open ? '<div class="lp-body">' + p.items.map(id => libItemHTML(libById[id])).join('') + '</div>' : '') + '</div>';
+      }).join('');
+    } else {
+      const q = lQ.toLowerCase();
+      const list = LIB.filter(x => (!lTier || x.tier === lTier) && (!lType || x.type === lType) && (lTab !== 'star' || libStar(x.id)) && (lTab !== 'unread' || !libRead(x.id)) && (lTab !== 'new' || isNew(x))
+        && (!q || (x.title + x.summary + x.why + x.source).toLowerCase().includes(q)));
+      if (lTab === 'nodes') {
+        body = D.layers.map(L => {
+          const groups = D.nodes.filter(n => n.layer === L.id).map(n => {
+            const xs = list.filter(x => x.nodes[0] === n.id).sort((a, b) => a.tier - b.tier || b.heat - a.heat);
+            if (!xs.length) return '';
+            return '<div class="lnode"><div class="lnode-h"><a href="#tree/' + n.id + '" style="color:' + L.color + ';text-decoration:none"><b>' + esc(n.name) + '</b></a>' + (nodeMustDone(n.id) ? ' <span class="chip" style="border-color:var(--ok)">📚✓ 必读读完</span>' : '') + ' <span class="mute small">' + xs.length + ' 篇</span></div>' + xs.map(x => libItemHTML(x)).join('') + '</div>';
+          }).join('');
+          return groups ? '<div class="llayer"><div class="llayer-h" style="color:' + L.color + '">' + (L.id === 'R' ? '🔬' : L.id) + ' · ' + L.name + '</div>' + groups + '</div>' : '';
+        }).join('');
+        const misc = list.filter(x => !x.nodes.length);
+        if (misc.length) body += '<div class="llayer"><div class="llayer-h" style="color:var(--mute)">🧭 综合 · 路线图 / 课程 / 清单</div>' + misc.map(x => libItemHTML(x)).join('') + '</div>';
+      } else {
+        body = list.sort((a, b) => a.tier - b.tier || b.heat - a.heat || b.date.localeCompare(a.date)).map(x => libItemHTML(x)).join('');
+      }
+      if (!body) body = '<div class="empty"><div class="e">🔭</div>这个筛选下没有内容</div>';
+    }
+    $('#app').innerHTML = '<div class="page"><div class="section-title">📚 经典文库</div><div class="sub">业界公认值得读的文章 · 已读 ' + read + ' / ' + total + ' · 必读 ' + mustRead + ' / ' + must.length + ' · 必读 +30 / 推荐 +20 / 延伸 +10 XP</div>'
+      + (log ? '<div class="banner glass" style="border-color:rgba(34,211,238,.35);background:rgba(34,211,238,.06)"><div class="e">📜</div><div class="t"><b>本周文库变化 · ' + esc(log.date) + '</b><div class="mute small">' + esc(log.summary) + '</div></div></div>' : '')
+      + '<div class="j-tools">' + tab('paths', '🧭 阅读路线') + tab('nodes', '🌌 按节点') + tab('all', '📋 全部') + tab('unread', '未读') + tab('star', '⭐ 稍后读') + tab('new', '🆕 新入库')
+      + (lTab !== 'paths' ? '<select id="ltier" class="btn sm"><option value="0">全部级别</option><option value="1" ' + (lTier === 1 ? 'selected' : '') + '>必读</option><option value="2" ' + (lTier === 2 ? 'selected' : '') + '>推荐</option><option value="3" ' + (lTier === 3 ? 'selected' : '') + '>延伸</option></select>'
+        + '<select id="ltype" class="btn sm"><option value="">全部类型</option>' + Object.entries(TYPE).map(([k, v]) => '<option value="' + k + '" ' + (lType === k ? 'selected' : '') + '>' + v + '</option>').join('') + '</select>'
+        + '<input type="search" id="lq" placeholder="🔍 搜索标题 / 摘要" value="' + esc(lQ) + '" style="max-width:240px">' : '')
+      + '</div><div id="ll">' + body + '</div></div>';
+    $$('[data-ltab]').forEach(b => b.onclick = () => { lTab = b.dataset.ltab; renderLibrary(); });
+    $$('[data-lpath]').forEach(h => h.onclick = () => { lOpen = lOpen === h.dataset.lpath ? null : h.dataset.lpath; renderLibrary(); });
+    const lt = $('#ltier'); if (lt) lt.onchange = e => { lTier = +e.target.value; renderLibrary(); };
+    const ly = $('#ltype'); if (ly) ly.onchange = e => { lType = e.target.value; renderLibrary(); };
+    const lq = $('#lq'); if (lq) lq.oninput = e => { lQ = e.target.value; const pos = e.target.selectionStart; renderLibrary(); const n = $('#lq'); n.focus(); n.setSelectionRange(pos, pos); };
+    bindLib($('#ll'), renderLibrary);
   }
 
   // ================================================================
@@ -724,6 +855,10 @@
     const st = v => !v ? { on: false, t: 0 } : typeof v === 'object' ? v : { on: true, t: 1 };
     for (const k of keys(a.bstar, b.bstar)) { const x = st(a.bstar[k]), y = st(b.bstar[k]); m.bstar[k] = y.t > x.t ? y : x; }
     for (const k of keys(a.deleted, b.deleted)) m.deleted[k] = Math.max(a.deleted[k] || 0, b.deleted[k] || 0);
+    for (const k of keys(a.lread, b.lread)) m.lread[k] = [a.lread[k], b.lread[k]].filter(Boolean).sort()[0];
+    for (const k of keys(a.lpath, b.lpath)) m.lpath[k] = [a.lpath[k], b.lpath[k]].filter(Boolean).sort()[0];
+    for (const f of ['lstar', 'lflag']) for (const k of keys(a[f], b[f])) { const x = st(a[f][k]), y = st(b[f][k]); m[f][k] = y.t > x.t ? y : x; }
+    m.lclassic = a.lclassic || b.lclassic;
     const notes = {};
     for (const n of [...a.notes, ...b.notes]) { const o = notes[n.id]; if (!o || (n.updatedAt || 0) > (o.updatedAt || 0)) notes[n.id] = n; }
     m.notes = Object.values(notes).filter(n => !m.deleted[n.id]).sort((p, q) => (p.date + p.id).localeCompare(q.date + q.id));
