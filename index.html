@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Agent Atlas · 智能星图</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="aurora"><span></span><span></span><span></span></div>
+<canvas id="net"></canvas>
+<canvas id="confetti"></canvas>
+<div class="tip glass" id="tip"></div>
+
+<header class="topbar glass">
+  <a class="brand" href="#today"><span class="logo">✦</span><span>Agent Atlas</span><small>智能星图</small></a>
+  <nav id="nav">
+    <a href="#today" data-p="today">🏠 今日</a>
+    <a href="#tree" data-p="tree">🌌 技能树</a>
+    <a href="#journal" data-p="journal">📓 笔记</a>
+    <a href="#briefing" data-p="briefing">📰 简报</a>
+    <a href="#weekly" data-p="weekly">📅 周回顾</a>
+    <a href="#stats" data-p="stats">🏆 成就</a>
+  </nav>
+  <div class="me" id="me"></div>
+</header>
+
+<main id="app"></main>
+
+<div class="modal-bg" id="modal"><div class="modal glass" id="modalBox"></div></div>
+
+<script src="data/skilltree.js"></script>
+<script src="data/curriculum.js"></script>
+<script src="data/quotes.js"></script>
+<script src="assets/fx.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
