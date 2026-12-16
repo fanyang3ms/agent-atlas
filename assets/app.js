@@ -32,10 +32,12 @@
   const KEY = 'agent-atlas-v1';
 
   // ---------------- state ----------------
-  const blank = () => ({ v: 1, xp: 0, mastery: {}, days: {}, completed: [], skipped: [], notes: [], flags: {}, frozen: [], placement: { done: false, dismissed: false }, settings: { motion: true }, bread: {}, bstar: {} });
+  const blank = () => ({ v: 1, xp: 0, mastery: {}, days: {}, completed: [], skipped: [], notes: [], flags: {}, frozen: [], placement: { done: false, dismissed: false }, settings: { motion: true }, bread: {}, bstar: {}, deleted: {} });
   let S;
   try { S = Object.assign(blank(), JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { S = blank(); }
-  const save = () => localStorage.setItem(KEY, JSON.stringify(S));
+  let pushTimer = null;
+  const save = () => { localStorage.setItem(KEY, JSON.stringify(S)); if (SYNC.cfg()) { clearTimeout(pushTimer); pushTimer = setTimeout(() => SYNC.run(), 3000); } };
+  const isStar = id => { const v = S.bstar[id]; return !!v && (typeof v !== 'object' || v.on); };
 
   // ---------------- date helpers ----------------
   const key = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -113,6 +115,7 @@
       <span class="chip" style="border-color:${cur.c}66">⚡ ${cur.title}</span>
       <span title="${S.xp} XP"><span class="xpbar"><i style="width:${pct}%"></i></span></span>
       <span class="mono small mute">${S.xp}${nxt ? ' / ' + nxt.min : ''}</span>
+      <span id="syncDot" class="syncdot" title="云同步">${SYNC.badge()}</span>
       <button class="gear" id="gear" title="设置">⚙️</button>`;
     $('#gear').onclick = openSettings;
   }
@@ -288,6 +291,7 @@
     }
   }
   function upsertNote(n) {
+    n.updatedAt = Date.now();
     if (n.id) { const i = S.notes.findIndex(x => x.id === n.id); if (i >= 0) S.notes[i] = { ...S.notes[i], ...n }; }
     else S.notes.push({ ...n, id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6) });
     save();
@@ -553,7 +557,7 @@
           ${n.feynman ? `<div class="fey">🎓 ${esc(n.feynman)}</div>` : ''}
           <div style="margin-top:10px;text-align:right"><button class="btn sm ghost" data-del="${n.id}">删除</button></div></div>`;
       }).join('') : `<div class="empty" style="grid-column:1/-1"><div class="e">📓</div>还没有笔记。完成今天的 3 行笔记，第一条就会出现在这里。</div>`;
-      $$('[data-del]').forEach(b => b.onclick = () => { if (confirm('删除这条笔记？')) { S.notes = S.notes.filter(x => x.id !== b.dataset.del); save(); draw(); } });
+      $$('[data-del]').forEach(b => b.onclick = () => { if (confirm('删除这条笔记？')) { S.notes = S.notes.filter(x => x.id !== b.dataset.del); S.deleted[b.dataset.del] = Date.now(); save(); draw(); } });
     };
     $('#q').oninput = draw; $('#fn').onchange = draw; draw();
     $('#exp').onclick = exportMD;
@@ -612,7 +616,7 @@
     return { cls: 'ok', label: it.fresh === 'principle' ? '🏛️ 原理层' : '🧩 模式层' };
   }
   function briefItemHTML(it) {
-    const read = !!S.bread[it.id], star = !!S.bstar[it.id], f = itemFresh(it), lv = it.level || 1;
+    const read = !!S.bread[it.id], star = isStar(it.id), f = itemFresh(it), lv = it.level || 1;
     const nodes = (it.nodes || []).filter(id => nodeById[id]).map(id => { const n = nodeById[id]; return '<a class="chip" href="#tree/' + id + '" style="border-color:' + layerById[n.layer].color + '88;text-decoration:none">🌌 ' + esc(n.name) + '</a>'; }).join('');
     return '<div class="bitem glass ' + (read ? 'read ' : '') + (f.cls === 'old' ? 'stale' : '') + '" data-id="' + it.id + '">'
       + '<div class="bi-type">' + (it.type === 'research' ? '📄' : '📰') + '</div>'
@@ -626,7 +630,7 @@
   function bindBriefItems(root, redraw) {
     $$('[data-read]', root).forEach(b => b.onclick = e => { if (markRead(b.dataset.read, e)) redraw(); });
     $$('[data-open]', root).forEach(a => a.addEventListener('click', e => { if (markRead(a.dataset.open, e)) setTimeout(redraw, 300); }));
-    $$('[data-star]', root).forEach(b => b.onclick = () => { const id = b.dataset.star; if (S.bstar[id]) delete S.bstar[id]; else S.bstar[id] = TODAY; save(); redraw(); });
+    $$('[data-star]', root).forEach(b => b.onclick = () => { const id = b.dataset.star; S.bstar[id] = { on: !isStar(id), t: Date.now() }; save(); redraw(); });
   }
   let bTab = 'all', bNode = '', bDate = '';
   function renderBriefing() {
@@ -637,7 +641,7 @@
     }
     const all = dates.flatMap(k => D.briefings[k].items.map(it => Object.assign({}, it, { _date: k })));
     const nodesUsed = [...new Set(all.flatMap(i => i.nodes || []))].filter(id => nodeById[id]);
-    const list = all.filter(i => (bTab === 'all' || (bTab === 'star' ? S.bstar[i.id] : bTab === 'unread' ? !S.bread[i.id] : i.type === bTab)) && (!bNode || (i.nodes || []).includes(bNode)) && (!bDate || i._date === bDate));
+    const list = all.filter(i => (bTab === 'all' || (bTab === 'star' ? isStar(i.id) : bTab === 'unread' ? !S.bread[i.id] : i.type === bTab)) && (!bNode || (i.nodes || []).includes(bNode)) && (!bDate || i._date === bDate));
     const unread = all.filter(i => !S.bread[i.id]).length;
     const tab = (k, t) => '<button class="btn sm ' + (bTab === k ? 'primary' : '') + '" data-tab="' + k + '">' + t + '</button>';
     const groups = {}; list.forEach(i => (groups[i._date] = groups[i._date] || []).push(i));
@@ -676,21 +680,167 @@
     openModal(`<h2>⚙️ 设置</h2>
       <div style="display:flex;flex-direction:column;gap:14px;margin-top:18px">
         <label style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="mo" ${S.settings.motion ? 'checked' : ''}> 动效（粒子、彩纸、翻卡动画）</label>
+        <div id="syncBox"></div>
         <div><b>💾 备份</b><p class="mute small">数据只存在本浏览器。换浏览器或清缓存前请导出。</p>
           <div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap"><button class="btn" id="bk">⬇ 导出备份 JSON</button><label class="btn">⬆ 导入备份<input type="file" id="im" accept=".json" hidden></label><button class="btn" id="md">⬇ 导出笔记 Markdown</button></div></div>
         <div><b style="color:var(--bad)">⚠️ 重置</b><p class="mute small">清空所有进度、XP 和笔记。</p><button class="btn" id="rs" style="border-color:rgba(248,113,113,.5)">重置全部数据</button></div>
       </div>`);
+    SYNC.drawSettings($('#syncBox'));
     $('#mo').onchange = e => { S.settings.motion = e.target.checked; save(); applySettings(); };
     $('#bk').onclick = () => download(`agent-atlas-backup-${TODAY}.json`, JSON.stringify(S, null, 2), 'application/json');
     $('#md').onclick = exportMD;
     $('#im').onchange = e => { const f = e.target.files[0]; if (!f) return; f.text().then(t => { try { const o = JSON.parse(t); if (o.v !== 1) throw 0; S = Object.assign(blank(), o); save(); closeModal(); FX.toast('✅ 已导入备份'); renderMe(); route(); } catch { FX.toast('❌ 文件格式不对'); } }); };
-    $('#rs').onclick = () => { if (confirm('确定清空全部数据？此操作不可撤销。')) { S = blank(); save(); closeModal(); renderMe(); location.hash = '#today'; route(); } };
+    $('#rs').onclick = () => { if (confirm(SYNC.cfg() ? '确定清空全部数据？云端进度也会一起清空，所有设备都会受影响，不可撤销。' : '确定清空全部数据？此操作不可撤销。')) { S = blank(); localStorage.setItem(KEY, JSON.stringify(S)); if (SYNC.cfg()) SYNC.run({ force: true }); closeModal(); renderMe(); location.hash = '#today'; route(); } };
   }
   function applySettings() { document.body.classList.toggle('nomotion', !S.settings.motion); }
 
+  // ================================================================
+  // CLOUD SYNC (GitHub Gist)
+  // ================================================================
+  function mergeState(a, b) {
+    a = Object.assign(blank(), a); b = Object.assign(blank(), b);
+    const m = blank();
+    m.settings = a.settings;
+    const keys = (x, y) => [...new Set([...Object.keys(x || {}), ...Object.keys(y || {})])];
+    for (const k of keys(a.mastery, b.mastery)) m.mastery[k] = Math.max(a.mastery[k] || 0, b.mastery[k] || 0);
+    for (const k of keys(a.days, b.days)) {
+      const x = a.days[k], y = b.days[k];
+      if (!x || !y) { m.days[k] = JSON.parse(JSON.stringify(x || y)); continue; }
+      const nx = Object.keys(x.steps || {}).length, ny = Object.keys(y.steps || {}).length;
+      const base = (x.day && y.day && x.day !== y.day) ? (ny > nx ? y : x) : (x.day ? x : y);
+      const d = JSON.parse(JSON.stringify(base));
+      if (!(x.day && y.day && x.day !== y.day)) d.steps = Object.assign({}, x.steps, y.steps);
+      d.xp = Math.max(x.xp || 0, y.xp || 0);
+      d.done = !!(x.done || y.done);
+      if (x.quizScore != null || y.quizScore != null) d.quizScore = Math.max(x.quizScore || 0, y.quizScore || 0);
+      m.days[k] = d;
+    }
+    const uni = (p, q) => [...new Set([...(p || []), ...(q || [])])];
+    m.completed = uni(a.completed, b.completed).sort((p, q) => p - q);
+    m.skipped = uni(a.skipped, b.skipped).filter(x => !m.completed.includes(x)).sort((p, q) => p - q);
+    m.frozen = uni(a.frozen, b.frozen).sort();
+    for (const k of keys(a.flags, b.flags)) m.flags[k] = !!(a.flags[k] || b.flags[k]);
+    for (const k of keys(a.bread, b.bread)) m.bread[k] = [a.bread[k], b.bread[k]].filter(Boolean).sort()[0];
+    const st = v => !v ? { on: false, t: 0 } : typeof v === 'object' ? v : { on: true, t: 1 };
+    for (const k of keys(a.bstar, b.bstar)) { const x = st(a.bstar[k]), y = st(b.bstar[k]); m.bstar[k] = y.t > x.t ? y : x; }
+    for (const k of keys(a.deleted, b.deleted)) m.deleted[k] = Math.max(a.deleted[k] || 0, b.deleted[k] || 0);
+    const notes = {};
+    for (const n of [...a.notes, ...b.notes]) { const o = notes[n.id]; if (!o || (n.updatedAt || 0) > (o.updatedAt || 0)) notes[n.id] = n; }
+    m.notes = Object.values(notes).filter(n => !m.deleted[n.id]).sort((p, q) => (p.date + p.id).localeCompare(q.date + q.id));
+    m.placement = { done: !!(a.placement.done || b.placement.done), dismissed: !!(a.placement.dismissed || b.placement.dismissed) };
+    m.xp = Object.values(m.days).reduce((t, d) => t + (d.xp || 0), 0);
+    return m;
+  }
+  const SYNC = (function () {
+    const CK = 'agent-atlas-sync', FILE = 'agent-atlas-state.json', DESC = 'Agent Atlas · progress sync (do not edit)';
+    let st = { busy: false, again: false, err: '', last: 0 };
+    const cfg = () => { try { const c = JSON.parse(localStorage.getItem(CK) || 'null'); return c && c.token ? c : null; } catch { return null; } };
+    const setCfg = c => c ? localStorage.setItem(CK, JSON.stringify(c)) : localStorage.removeItem(CK);
+    async function api(path, opt = {}) {
+      const c = cfg();
+      const r = await fetch('https://api.github.com' + path, Object.assign({}, opt, { headers: { Authorization: 'Bearer ' + c.token, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json' } }));
+      if (!r.ok) { const e = new Error(r.status === 401 ? 'token 无效或已过期' : r.status === 404 ? '找不到同步用的 gist' : r.status === 403 ? 'token 没有 gist 权限，或请求太频繁' : 'GitHub 返回 ' + r.status); e.status = r.status; throw e; }
+      return r.status === 204 ? null : r.json();
+    }
+    async function findOrCreate() {
+      for (let page = 1; page <= 5; page++) {
+        const list = await api('/gists?per_page=100&page=' + page);
+        const hit = list.find(g => g.files && g.files[FILE]);
+        if (hit) return hit.id;
+        if (list.length < 100) break;
+      }
+      const g = await api('/gists', { method: 'POST', body: JSON.stringify({ description: DESC, public: false, files: { [FILE]: { content: JSON.stringify(blank()) } } }) });
+      return g.id;
+    }
+    async function pull(id) {
+      const g = await api('/gists/' + id);
+      const f = g.files[FILE]; if (!f) return blank();
+      let txt = f.content;
+      if (f.truncated) txt = await (await fetch(f.raw_url)).text();
+      try { return JSON.parse(txt); } catch { return blank(); }
+    }
+    // keep object identity (today's page holds references to S.days[...] objects)
+    function applyInPlace(m) {
+      for (const k of Object.keys(m)) if (k !== 'days' && k !== 'settings') S[k] = m[k];
+      for (const k of Object.keys(m.days)) {
+        const cur = S.days[k];
+        if (cur) { for (const p of Object.keys(cur)) delete cur[p]; Object.assign(cur, m.days[k]); } else S.days[k] = m.days[k];
+      }
+      for (const k of Object.keys(S.days)) if (!m.days[k]) delete S.days[k];
+    }
+    const push = (id, state) => api('/gists/' + id, { method: 'PATCH', body: JSON.stringify({ files: { [FILE]: { content: JSON.stringify(state) } } }) });
+    const strip = o => { const c = JSON.parse(JSON.stringify(o)); delete c.settings; return JSON.stringify(c); };
+    function paint() { const d = document.getElementById('syncDot'); if (d) d.innerHTML = badge(); const b = document.getElementById('syncBox'); if (b && b.dataset.live) drawSettings(b); }
+    function badge() {
+      if (!cfg()) return '';
+      if (st.busy) return '<span title="同步中">☁️⟳</span>';
+      if (st.err) return '<span title="同步失败：' + esc(st.err) + '" style="color:var(--warn)">☁️⚠</span>';
+      return '<span title="已同步 ' + (st.last ? new Date(st.last).toLocaleTimeString() : '') + '" style="color:var(--ok)">☁️✓</span>';
+    }
+    async function run(opt = {}) {
+      const c = cfg(); if (!c) return;
+      if (st.busy) { st.again = true; return; }
+      st.busy = true; st.err = ''; paint();
+      try {
+        if (!c.gistId) { c.gistId = await findOrCreate(); setCfg(c); }
+        const before = strip(S);
+        let merged;
+        if (opt.force) merged = S;
+        else { const remote = await pull(c.gistId); merged = mergeState(S, remote); merged.settings = S.settings; if (strip(merged) !== strip(remote)) await push(c.gistId, merged); }
+        if (opt.force) await push(c.gistId, merged);
+        if (merged !== S) applyInPlace(merged);
+        localStorage.setItem(KEY, JSON.stringify(S));
+        st.last = Date.now();
+        const changed = strip(S) !== before;
+        const typing = document.activeElement && /TEXTAREA|INPUT|SELECT/.test(document.activeElement.tagName);
+        if (changed && !typing && !document.getElementById('modal').classList.contains('show')) { renderMe(); route(); }
+        else renderMe();
+      } catch (e) { st.err = e.message || String(e); }
+      st.busy = false; paint();
+      if (st.again) { st.again = false; run(); }
+    }
+    function link() {
+      const c = cfg(); if (!c) return '';
+      const code = btoa(JSON.stringify({ t: c.token, g: c.gistId })).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      return location.origin + location.pathname + '#sync=' + code;
+    }
+    function fromHash() {
+      const m = location.hash.match(/^#sync=([A-Za-z0-9_-]+)/); if (!m) return false;
+      try {
+        const o = JSON.parse(atob(m[1].replace(/-/g, '+').replace(/_/g, '/')));
+        if (o.t) { setCfg({ token: o.t, gistId: o.g || null }); FX.toast('☁️ 已连接云同步'); }
+      } catch { FX.toast('❌ 同步链接无效'); }
+      history.replaceState(null, '', location.pathname + '#today');
+      return true;
+    }
+    function drawSettings(box) {
+      box.dataset.live = '1';
+      const c = cfg();
+      if (!c) {
+        box.innerHTML = '<b>☁️ 云同步</b><p class="mute small">把进度存到你 GitHub 账号的一个 secret gist，电脑和手机自动同步。需要一个只勾了 <span class="mono">gist</span> 权限的 classic token。</p>'
+          + '<div style="display:flex;gap:8px;margin-top:6px"><input type="text" id="tk" placeholder="ghp_… 粘贴 token" autocomplete="off" spellcheck="false"><button class="btn primary" id="tkok">连接</button></div>'
+          + '<p class="mute small" style="margin-top:6px"><a href="https://github.com/settings/tokens/new?scopes=gist&description=Agent%20Atlas%20sync" target="_blank" rel="noopener">→ 去 GitHub 建 token（已预选 gist 权限）</a> · 手机上直接打开电脑生成的同步链接即可</p>';
+        box.querySelector('#tkok').onclick = () => { const t = box.querySelector('#tk').value.trim(); if (!/^(ghp_|github_pat_|gho_)/.test(t)) { FX.toast('这看起来不像 GitHub token'); return; } setCfg({ token: t, gistId: null }); drawSettings(box); run(); };
+        return;
+      }
+      box.innerHTML = '<b>☁️ 云同步</b> <span class="small">' + badge() + '</span>'
+        + '<p class="mute small">' + (st.err ? '<span style="color:var(--warn)">⚠ ' + esc(st.err) + '</span>' : st.busy ? '同步中…' : st.last ? '上次同步：' + new Date(st.last).toLocaleString() : '已连接') + (c.gistId ? ' · gist <span class="mono">' + c.gistId.slice(0, 8) + '…</span>' : '') + '</p>'
+        + '<div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap"><button class="btn" id="snow">⟳ 立即同步</button><button class="btn" id="slink">🔗 复制手机同步链接</button><button class="btn ghost" id="soff">断开</button></div>'
+        + '<p class="mute small" style="margin-top:6px">同步链接里含 token，只发给你自己。</p>';
+      box.querySelector('#snow').onclick = () => run();
+      box.querySelector('#slink').onclick = async () => { const l = link(); if (!c.gistId) { FX.toast('先等第一次同步完成'); return; } try { await navigator.clipboard.writeText(l); FX.toast('🔗 已复制，发给自己后用手机打开'); } catch { prompt('复制这个链接，用手机打开：', l); } };
+      box.querySelector('#soff').onclick = () => { if (confirm('断开云同步？本设备的进度会保留，云端数据不会删除。')) { setCfg(null); st = { busy: false, again: false, err: '', last: 0 }; drawSettings(box); renderMe(); } };
+    }
+    return { cfg, run, badge, drawSettings, fromHash, merge: mergeState };
+  })();
+  window.ATLAS_SYNC = SYNC;
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && SYNC.cfg() && Date.now() - (window.__lastVis || 0) > 30000) { window.__lastVis = Date.now(); SYNC.run(); } });
+
   // ---------------- boot ----------------
+  SYNC.fromHash();
   applySettings();
   renderMe();
   route();
+  SYNC.run();
   loadBriefings(14).then(() => { const p = (location.hash || '#today').slice(1).split('/')[0]; if (p === 'today' || p === 'briefing' || !PAGES[p]) route(); });
 })();

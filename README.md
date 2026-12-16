@@ -10,6 +10,7 @@ https://fanyang3ms.github.io/agent-atlas/ （GitHub Pages，main 分支根目录
 - 或本地预览：在上一级目录运行 `node serve.js agent-atlas 5174`，然后打开 http://127.0.0.1:5174
 
 ## 数据
+- ☁️ 云同步：⚙️ → 云同步，粘贴只有 gist 权限的 classic token，进度存到你 GitHub 账号的一个 secret gist（agent-atlas-state.json）。手机打开「复制手机同步链接」生成的链接即可连接。按字段合并：掌握度取高、步骤取并集、笔记按更新时间、删除有墓碑。
 - 进度、XP、笔记都存在浏览器 localStorage，**只在当前浏览器有效**。
 - 右上角 ⚙️ → 导出备份 JSON / 导入备份 / 导出笔记 Markdown。
 - `file://` 和 `http://127.0.0.1` 是两个不同的存储空间，请固定用一种方式打开。
