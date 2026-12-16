@@ -265,6 +265,7 @@
       p.innerHTML = `<div class="panel glass"><h3>📖 ${esc(r.title)}</h3>
         <div class="reading-meta"><span class="chip">${esc(r.source)}</span><span class="chip">⏱ ${r.minutes} min</span><span class="chip">难度 ${'★'.repeat(r.level)}${'☆'.repeat(3 - r.level)}</span></div>
         <div class="why">💡 ${esc(r.why)}</div>
+        ${(r.classic || []).length ? `<div class="classic small"><b>📜 经典出处（可选）</b>${r.classic.map(c => `<a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(c.title)} <span class="mono mute">${esc(c.year)}</span> ↗</a>`).join("")}</div>` : ""}
         <div style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn" href="${esc(r.url)}" target="_blank" rel="noopener">打开原文 ↗</a>
         <button class="btn primary" id="readDone" ${log.steps.reading ? 'disabled' : ''}>${log.steps.reading ? '✓ 已读完' : '✓ 读完了 +' + XP.reading}</button></div></div>`;
       $('#readDone').onclick = e => { log.steps.reading = true; addXP(XP.reading, e); checkDayDone(log); refreshTasks(d, log); };

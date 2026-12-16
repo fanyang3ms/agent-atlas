@@ -271,3 +271,5 @@ main{max-width:1220px;margin:0 auto;padding:28px 24px 100px}
 .age{font-size:11px;padding:1px 7px;border-radius:999px;white-space:nowrap}
 .age.a-new{background:rgba(52,211,153,.15);color:var(--ok)} .age.a-mid{background:rgba(34,211,238,.12);color:var(--c2)}
 .age.a-old{background:rgba(148,163,184,.12);color:var(--mute)} .age.a-older{background:rgba(148,163,184,.08);color:var(--old)}
+.classic{display:flex;flex-direction:column;gap:4px;margin:-2px 0 14px;padding:10px 14px;border-left:3px solid var(--line);color:var(--mute)}
+.classic a{text-decoration:none;color:var(--text,#e5e7eb)} .classic a:hover{color:var(--c2)}
