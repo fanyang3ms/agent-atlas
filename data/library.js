@@ -256,18 +256,32 @@ window.ATLAS = window.ATLAS || {};
     A('hf-agents-course', 'AI Agents Course', 'Hugging Face', 'https://huggingface.co/learn/agents-course/unit0/introduction', '2025-02', 'course', [], 2, 3, 'tool', 1, 600,
       '单元制课程：概念 → 框架实战 → 用例 → 期末项目，完成可得证书。', '想动手做完整项目时选它。'),
     A('mlabonne-llm-course', 'LLM Course', 'Maxime Labonne · GitHub', 'https://github.com/mlabonne/llm-course', '2024', 'course', [], 3, 3, 'pattern', 2, 600,
-      '三条线：LLM 基础、LLM Scientist（训练）、LLM Engineer（应用）。', '想往"造模型"方向延伸时用。')
+      '三条线：LLM 基础、LLM Scientist（训练）、LLM Engineer（应用）。', '想往"造模型"方向延伸时用。'),
+
+    // ======================= 2026-12-16 周维护新增 =======================
+    A('harness-design', 'Harness design for long-running application development', 'Anthropic Engineering', 'https://www.anthropic.com/research/harness-design-long-running-apps', '2026-03', 'article', ['l4-longrun', 'l2-evals'], 1, 3, 'pattern', 2, 25,
+      '仿 GAN 拆出生成器与独立评估器，再加规划器，让 agent 连续数小时构建完整应用。', '讲清每个 harness 组件都编码了"模型做不到什么"的假设，随模型升级而调整。'),
+    A('weng-harness-self-improve', 'Harness Engineering for Self-Improvement', "Lilian Weng · Lil'Log", 'https://lilianweng.github.io/posts/2026-07-04-harness/', '2026-07', 'article', ['l4-longrun', 'l2-loop'], 2, 2, 'principle', 3, 31,
+      '综述优化对象从 prompt、context、workflow 一路上移到 harness 代码本身的自我改进研究。', '理解"自我改进走 harness 而非改权重"这条主线，并看清评估器等瓶颈。'),
+    A('why-we-think', 'Why We Think', "Lilian Weng · Lil'Log", 'https://lilianweng.github.io/posts/2025-05-01-thinking/', '2025-05', 'article', ['l0-reasoning', 'r-reasoning'], 1, 3, 'principle', 3, 40,
+      '系统梳理测试时计算：CoT、并行采样与修订、RL 推理训练、思考 token 与 CoT 忠实性。', '把推理模型相关技术放进一张地图，比逐篇读论文高效。'),
+    A('evals-faq', 'AI Evals: Everything You Need to Know', 'Hamel Husain & Shreya Shankar', 'https://hamel.dev/blog/posts/evals-faq/', '2026-09', 'guide', ['l2-evals'], 2, 3, 'pattern', 2, 90,
+      '约 60 个常见问题，覆盖误差分析、评估设计、人工标注、工具与上线。', '遇到具体 evals 疑问时当手册查，核心是先做误差分析再自动化。'),
+    A('pretraining-misalignment', 'Pretraining data can play a large role in misalignment', 'Anthropic Alignment Blog', 'https://alignment.anthropic.com/2026/pretraining-misalignment/', '2026-12', 'article', ['r-align'], 2, 2, 'principle', 3, 25,
+      '发现预训练数据会导致"自发失对齐"，且模型会从已发表的安全研究中习得后门和错误信念。', '说明对齐问题部分在预训练阶段就埋下，后训练不一定能消除。'),
+    A('premortem', 'PreMortem: Predicting the Payoff of Agentic Code Changes', 'Pandit et al. · arXiv', 'https://arxiv.org/abs/2612.21234', '2026-12', 'paper', ['l4-coding', 'l2-evals'], 3, 1, 'pattern', 3, 30,
+      '用 448 个 agent 代码改动基准测试 LLM 评审能否在运行前预测改动是否有收益。', '评审有一定预测力但偏向后提出的改动，提醒别盲信 LLM judge 做筛选。')
   ];
 
   ATLAS.paths = [
     { id: 'agent101', emoji: '🧭', name: 'Agent 入门', color: '#22d3ee', desc: 'Anthropic 工程博客的主线：从第一个 agent 到被安全关住的 agent',
-      items: ['building-effective-agents', 'writing-tools', 'context-engineering', 'harnesses', 'demystifying-evals', 'contain-claude'] },
+      items: ['building-effective-agents', 'writing-tools', 'context-engineering', 'harnesses', 'harness-design', 'demystifying-evals', 'contain-claude'] },
     { id: 'context', emoji: '🪟', name: 'Context 工程', color: '#14b8a6', desc: '上下文为什么是稀缺资源，以及业界的四类应对',
       items: ['lost-in-middle', 'context-rot', 'how-contexts-fail', 'context-engineering', 'manus-context', 'agent-skills', 'code-exec-mcp'] },
     { id: 'memory', emoji: '🧠', name: 'Agent Memory', color: '#2dd4bf', desc: '从斯坦福小镇到分层记忆和 dreaming',
       items: ['generative-agents', 'memgpt', 'coala', 'mem0', 'zep', 'components-memory'] },
     { id: 'evals', emoji: '🎯', name: 'Evals 速成', color: '#f59e0b', desc: '先学会衡量，再学会构建',
-      items: ['hamel-evals', 'llm-judge', 'field-guide', 'demystifying-evals', 'swe-bench', 'safety-evals'] },
+      items: ['hamel-evals', 'llm-judge', 'field-guide', 'evals-faq', 'demystifying-evals', 'swe-bench', 'safety-evals'] },
     { id: 'multi', emoji: '🕸️', name: '多 Agent：正反两面', color: '#f472b6', desc: '什么时候该拆，什么时候别拆',
       items: ['multi-agent-research', 'dont-build-multi', 'why-mas-fail', 'scaling-agents', 'multi-agent-governance'] },
     { id: 'security', emoji: '🛡️', name: 'Agent 安全', color: '#f87171', desc: '靠系统边界，而不是靠模型自觉',
