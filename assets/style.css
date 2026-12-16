@@ -273,3 +273,4 @@ main{max-width:1220px;margin:0 auto;padding:28px 24px 100px}
 .age.a-old{background:rgba(148,163,184,.12);color:var(--mute)} .age.a-older{background:rgba(148,163,184,.08);color:var(--old)}
 .classic{display:flex;flex-direction:column;gap:4px;margin:-2px 0 14px;padding:10px 14px;border-left:3px solid var(--line);color:var(--mute)}
 .classic a{text-decoration:none;color:var(--text,#e5e7eb)} .classic a:hover{color:var(--c2)}
+.brand img.logo{width:26px;height:26px;align-self:center;text-shadow:none;filter:drop-shadow(0 0 8px rgba(34,211,238,.45));animation:none}

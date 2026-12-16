@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2a1a5e"/>
+      <stop offset="0.55" stop-color="#12112e"/>
+      <stop offset="1" stop-color="#0b2a3a"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#67e8f9" stop-opacity="0.75"/>
+      <stop offset="0.45" stop-color="#a78bfa" stop-opacity="0.25"/>
+      <stop offset="1" stop-color="#a78bfa" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="star" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="0.5" stop-color="#a5f3fc"/>
+      <stop offset="1" stop-color="#22d3ee"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <!-- constellation -->
+  <g stroke="#a78bfa" stroke-opacity="0.55" stroke-width="7" stroke-linecap="round">
+    <line x1="112" y1="384" x2="186" y2="312"/>
+    <line x1="186" y1="312" x2="256" y2="256"/>
+    <line x1="256" y1="256" x2="388" y2="150"/>
+    <line x1="256" y1="256" x2="372" y2="380"/>
+  </g>
+  <g fill="#c4b5fd">
+    <circle cx="112" cy="384" r="16"/>
+    <circle cx="186" cy="312" r="12"/>
+    <circle cx="388" cy="150" r="14"/>
+    <circle cx="372" cy="380" r="11"/>
+  </g>
+  <!-- main star -->
+  <circle cx="256" cy="256" r="190" fill="url(#glow)"/>
+  <path d="M256 92 C268 200 312 244 420 256 C312 268 268 312 256 420 C244 312 200 268 92 256 C200 244 244 200 256 92 Z" fill="url(#star)"/>
+  <circle cx="256" cy="256" r="22" fill="#ffffff"/>
+</svg>
