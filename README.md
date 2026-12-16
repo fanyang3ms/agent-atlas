@@ -2,6 +2,9 @@
 
 每天 25 分钟的 AI 工程学习站。纯静态，无需构建。
 
+## 线上地址
+https://fanyang3ms.github.io/agent-atlas/ （GitHub Pages，main 分支根目录；定时任务每天推送新简报后约 1 分钟更新）
+
 ## 打开方式
 - 直接双击 `index.html`（Edge / Chrome）。
 - 或本地预览：在上一级目录运行 `node serve.js agent-atlas 5174`，然后打开 http://127.0.0.1:5174
