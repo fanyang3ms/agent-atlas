@@ -2,5 +2,6 @@
 window.ATLAS = window.ATLAS || {};
 ATLAS.libraryChangelog = [
   { date: "2026-12-16", summary: "首批入库 116 篇：7 条阅读路线，覆盖全部 25 个节点，必读 53 篇。", added: 116, retired: 0, updated: 0 },
-  { date: "2026-12-16", summary: "周维护：116 条链接全部正常；新增 6 篇（Anthropic harness 设计、Lilian Weng 两篇、Hamel evals FAQ 等）；🚩同步数据中尚无标记。", added: 6, retired: 0, updated: 0 }
+  { date: "2026-12-16", summary: "周维护：116 条链接全部正常；新增 6 篇（Anthropic harness 设计、Lilian Weng 两篇、Hamel evals FAQ 等）；🚩同步数据中尚无标记。", added: 6, retired: 0, updated: 0 },
+  { date: "2026-12-16", summary: "补充 25 篇近一年的新文章（OpenAI harness engineering、Cognition 多 agent 新结论、METR 2026 Q4、Eugene Yan 12 个评测教训等），近 12 个月占比 17% → 31%；「今日一篇」改为优先推荐近一年的文章。", added: 25, retired: 0, updated: 3 }
 ];

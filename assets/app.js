@@ -197,7 +197,7 @@
   }
   function classicHTML() {
     const x = classicOfDay(); if (!x) return '';
-    return '<div class="glass" id="classic" style="margin-top:18px;padding:16px 18px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px;flex-wrap:wrap"><b>⭐ 今日一篇经典 <span class="chip" style="margin-left:4px">加分项</span></b><a class="btn sm" href="#library">📚 去文库 →</a></div>' + libItemHTML(x, { compact: true }) + '</div>';
+    return '<div class="glass" id="classic" style="margin-top:18px;padding:16px 18px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px;flex-wrap:wrap"><b>⭐ 今日一篇' + (isRecent(x) ? '新作' : '经典') + ' <span class="chip" style="margin-left:4px">加分项</span>' + (isRecent(x) ? '' : ' <span class="mute small" style="font-weight:400">近一年的文章你都读完了，来一篇原理仍然有效的老经典</span>') + '</b><a class="btn sm" href="#library">📚 去文库 →</a></div>' + libItemHTML(x, { compact: true }) + '</div>';
   }
   function sideLibHTML(id) {
     const xs = LIB.filter(x => x.nodes.includes(id) && !x.retired).sort((a, b) => (a.nodes[0] === id ? 0 : 1) - (b.nodes[0] === id ? 0 : 1) || a.tier - b.tier || b.heat - a.heat);
@@ -614,6 +614,14 @@
     if (monthsSince((x.verified || x.added).slice(0, 7)) > HALF[x.fresh]) return { cls: 'warn', label: '⚠️ 过保鲜期' };
     return { cls: 'ok', label: '✅ 当前有效' };
   }
+  const ageMo = x => monthsSince(x.date.length === 4 ? x.date + '-06' : x.date.slice(0, 7));
+  const isRecent = x => ageMo(x) <= 12;
+  function ageHTML(x) {
+    const m = Math.max(0, ageMo(x));
+    const t = m < 1 ? '本月' : m < 12 ? m + ' 个月前' : Math.floor(m / 12) + ' 年' + (m % 12 >= 6 ? '半' : '') + '前';
+    const cls = m <= 6 ? 'a-new' : m <= 12 ? 'a-mid' : m <= 24 ? 'a-old' : 'a-older';
+    return '<span class="age ' + cls + '" title="发布于 ' + esc(x.date) + '">🕐 ' + t + '</span>';
+  }
   const nodeMust = id => LIB.filter(x => x.tier === 1 && x.nodes[0] === id && !x.retired);
   const nodeMustDone = id => { const m = nodeMust(id); return m.length > 0 && m.every(x => libRead(x.id)); };
   const pathDone = p => p.items.every(libRead);
@@ -636,7 +644,7 @@
       + '<div class="bi-type">' + (TYPE[x.type] || '📄').split(' ')[0] + '</div><div class="bi-body">'
       + '<div class="bi-head"><a href="' + esc(x.url) + '" target="_blank" rel="noopener" class="bi-title" data-lopen="' + x.id + '">' + esc(x.title) + ' ↗</a>'
       + '<span class="pill ' + t.cls + '">' + t.n + '</span>' + (isNew(x) ? '<span class="chip pick">🆕 新入库</span>' : '') + '<span class="lheat" title="热度">' + '🔥'.repeat(x.heat || 1) + '</span></div>'
-      + '<div class="bi-meta"><span>' + esc(x.source) + '</span><span>·</span><span class="mono">' + esc(x.date) + '</span><span class="chip">' + (TYPE[x.type] || '') + '</span><span class="fresh ' + f.cls + '">' + f.label + '</span><span class="chip">⏱ ' + x.minutes + ' min</span><span class="chip">' + '★'.repeat(x.level) + '☆'.repeat(3 - x.level) + '</span></div>'
+      + '<div class="bi-meta"><span>' + esc(x.source) + '</span><span>·</span><span class="mono">' + esc(x.date) + '</span>' + ageHTML(x) + '<span class="chip">' + (TYPE[x.type] || '') + '</span><span class="fresh ' + f.cls + '">' + f.label + '</span><span class="chip">⏱ ' + x.minutes + ' min</span><span class="chip">' + '★'.repeat(x.level) + '☆'.repeat(3 - x.level) + '</span></div>'
       + '<div class="bi-sum">' + esc(x.summary) + '</div>' + (compact ? '' : '<div class="why">💡 为什么读：' + esc(x.why) + '</div>')
       + (x.retired && x.supersededBy && libById[x.supersededBy] ? '<div class="why" style="background:rgba(148,163,184,.1);color:#cbd5e1">➡️ 已被取代，改读：' + esc(libById[x.supersededBy].title) + '</div>' : '')
       + '<div class="bi-foot">' + (compact ? '' : nodes + paths) + '<span style="flex:1"></span>'
@@ -653,15 +661,19 @@
   // 今日一篇经典：当前课程节点的未读必读 → 新入库 → 高热度必读
   function classicOfDay() {
     const log = S.days[TODAY]; const node = log && log.day ? dayObj(log.day).node : null;
-    const unread = LIB.filter(x => !libRead(x.id) && !x.retired);
-    const pick = (unread.filter(x => node && x.nodes.includes(node) && x.tier === 1)[0])
-      || unread.filter(isNew).sort((a, b) => b.heat - a.heat)[0]
-      || unread.filter(x => x.tier === 1).sort((a, b) => b.heat - a.heat || a.id.localeCompare(b.id))[0]
-      || unread[0];
+    if (S.lclassic && S.lclassic.date === TODAY && S.lclassic.v === 2 && libById[S.lclassic.id]) return libById[S.lclassic.id];
+    // 先看近一年：当前节点 → 新入库 → 级别/热度/越新越好；近一年都读完了才回到老经典
+    const unread = LIB.filter(x => !libRead(x.id) && !x.retired), recent = unread.filter(isRecent);
+    const rank = (a, b) => a.tier - b.tier || b.heat - a.heat || b.date.localeCompare(a.date);
+    const pick = recent.filter(x => node && x.nodes.includes(node)).sort(rank)[0]
+      || recent.filter(isNew).sort(rank)[0]
+      || recent.sort(rank)[0]
+      || unread.filter(x => node && x.nodes.includes(node) && x.tier === 1)[0]
+      || unread.sort(rank)[0];
     if (!pick) return null;
-    return S.lclassic && S.lclassic.date === TODAY && libById[S.lclassic.id] ? libById[S.lclassic.id] : (S.lclassic = { date: TODAY, id: pick.id }, pick);
+    S.lclassic = { date: TODAY, id: pick.id, v: 2 }; return pick;
   }
-  let lTab = 'paths', lTier = 0, lType = '', lQ = '', lOpen = null;
+  let lTab = 'paths', lTier = 0, lType = '', lQ = '', lOpen = null, lSort = 'rank';
   function renderLibrary() {
     const total = LIB.length, read = LIB.filter(x => libRead(x.id)).length, must = LIB.filter(x => x.tier === 1), mustRead = must.filter(x => libRead(x.id)).length;
     const log = (D.libraryChangelog || []).slice(-1)[0];
@@ -677,7 +689,7 @@
       }).join('');
     } else {
       const q = lQ.toLowerCase();
-      const list = LIB.filter(x => (!lTier || x.tier === lTier) && (!lType || x.type === lType) && (lTab !== 'star' || libStar(x.id)) && (lTab !== 'unread' || !libRead(x.id)) && (lTab !== 'new' || isNew(x))
+      const list = LIB.filter(x => (!lTier || x.tier === lTier) && (!lType || x.type === lType) && (lTab !== 'star' || libStar(x.id)) && (lTab !== 'unread' || !libRead(x.id)) && (lTab !== 'new' || isNew(x)) && (lTab !== 'recent' || isRecent(x))
         && (!q || (x.title + x.summary + x.why + x.source).toLowerCase().includes(q)));
       if (lTab === 'nodes') {
         body = D.layers.map(L => {
@@ -691,21 +703,23 @@
         const misc = list.filter(x => !x.nodes.length);
         if (misc.length) body += '<div class="llayer"><div class="llayer-h" style="color:var(--mute)">🧭 综合 · 路线图 / 课程 / 清单</div>' + misc.map(x => libItemHTML(x)).join('') + '</div>';
       } else {
-        body = list.sort((a, b) => a.tier - b.tier || b.heat - a.heat || b.date.localeCompare(a.date)).map(x => libItemHTML(x)).join('');
+        body = list.sort((a, b) => (lSort === 'new' || lTab === 'recent') ? b.date.localeCompare(a.date) || a.tier - b.tier : a.tier - b.tier || b.heat - a.heat || b.date.localeCompare(a.date)).map(x => libItemHTML(x)).join('');
       }
       if (!body) body = '<div class="empty"><div class="e">🔭</div>这个筛选下没有内容</div>';
     }
     $('#app').innerHTML = '<div class="page"><div class="section-title">📚 经典文库</div><div class="sub">业界公认值得读的文章 · 已读 ' + read + ' / ' + total + ' · 必读 ' + mustRead + ' / ' + must.length + ' · 必读 +30 / 推荐 +20 / 延伸 +10 XP</div>'
       + (log ? '<div class="banner glass" style="border-color:rgba(34,211,238,.35);background:rgba(34,211,238,.06)"><div class="e">📜</div><div class="t"><b>本周文库变化 · ' + esc(log.date) + '</b><div class="mute small">' + esc(log.summary) + '</div></div></div>' : '')
-      + '<div class="j-tools">' + tab('paths', '🧭 阅读路线') + tab('nodes', '🌌 按节点') + tab('all', '📋 全部') + tab('unread', '未读') + tab('star', '⭐ 稍后读') + tab('new', '🆕 新入库')
+      + '<div class="j-tools">' + tab('paths', '🧭 阅读路线') + tab('nodes', '🌌 按节点') + tab('all', '📋 全部') + tab('unread', '未读') + tab('star', '⭐ 稍后读') + tab('recent', '🕐 近一年 ' + LIB.filter(isRecent).length) + tab('new', '🆕 新入库')
       + (lTab !== 'paths' ? '<select id="ltier" class="btn sm"><option value="0">全部级别</option><option value="1" ' + (lTier === 1 ? 'selected' : '') + '>必读</option><option value="2" ' + (lTier === 2 ? 'selected' : '') + '>推荐</option><option value="3" ' + (lTier === 3 ? 'selected' : '') + '>延伸</option></select>'
         + '<select id="ltype" class="btn sm"><option value="">全部类型</option>' + Object.entries(TYPE).map(([k, v]) => '<option value="' + k + '" ' + (lType === k ? 'selected' : '') + '>' + v + '</option>').join('') + '</select>'
+        + (lTab !== 'nodes' && lTab !== 'recent' ? '<select id="lsort" class="btn sm"><option value="rank">推荐排序</option><option value="new" ' + (lSort === 'new' ? 'selected' : '') + '>最新优先</option></select>' : '')
         + '<input type="search" id="lq" placeholder="🔍 搜索标题 / 摘要" value="' + esc(lQ) + '" style="max-width:240px">' : '')
       + '</div><div id="ll">' + body + '</div></div>';
     $$('[data-ltab]').forEach(b => b.onclick = () => { lTab = b.dataset.ltab; renderLibrary(); });
     $$('[data-lpath]').forEach(h => h.onclick = () => { lOpen = lOpen === h.dataset.lpath ? null : h.dataset.lpath; renderLibrary(); });
     const lt = $('#ltier'); if (lt) lt.onchange = e => { lTier = +e.target.value; renderLibrary(); };
     const ly = $('#ltype'); if (ly) ly.onchange = e => { lType = e.target.value; renderLibrary(); };
+    const ls = $('#lsort'); if (ls) ls.onchange = e => { lSort = e.target.value; renderLibrary(); };
     const lq = $('#lq'); if (lq) lq.oninput = e => { lQ = e.target.value; const pos = e.target.selectionStart; renderLibrary(); const n = $('#lq'); n.focus(); n.setSelectionRange(pos, pos); };
     bindLib($('#ll'), renderLibrary);
   }
