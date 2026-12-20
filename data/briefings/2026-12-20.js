@@ -1,0 +1,116 @@
+// Agent Atlas · 每日简报 2026-12-20
+window.ATLAS = window.ATLAS || {};
+ATLAS.briefings = ATLAS.briefings || {};
+ATLAS.briefings['2026-12-20'] = {
+  date: '2026-12-20',
+  generatedAt: '2026-12-20T16:55:53+08:00',
+  focus: '用受控评测优化 agent 编排、上下文与记忆，并让自动化结果可追溯。',
+  headline: 'Agent 编排与记忆：先测量，再扩展',
+  items: [
+    {
+      id: '2026-12-20-01',
+      type: 'research',
+      pick: true,
+      title: 'What Do Additional Agents Buy? A Controlled Comparison of Single- & Multi-Agent Systems',
+      source: 'arXiv',
+      url: 'https://arxiv.org/abs/2612.28759',
+      published: '2026-12-17',
+      summary: '研究在推理、业务自动化、文档研究和软件工程任务上比较单 agent 与多 agent：在所测较新模型及相同测试时计算预算下，单 agent 匹配或超过所有多 agent 方案，成本和中位延迟最多低三倍；较旧或较弱模型则有多 agent 获益的情形。',
+      why: '为 Claude Code 并行子 agent 设计同预算对照：先优化单 agent 基线，再按完成率、耗时和成本判断是否值得拆分。',
+      nodes: ['l4-multi', 'l2-evals', 'l5-cost'],
+      fresh: 'principle',
+      level: 2,
+      minutes: 30
+    },
+    {
+      id: '2026-12-20-02',
+      type: 'research',
+      pick: true,
+      title: 'DC-Bench: Does Agent Memory Keep What Decisions Depend On?',
+      source: 'arXiv',
+      url: 'https://arxiv.org/abs/2612.01503',
+      published: '2026-12-01',
+      summary: 'DC-Bench 构造 800 对历史轨迹：当前任务和观察相同，但历史中的关键差异要求不同的下一步；DC-Ledger 的成对行动准确率为 37.5%，高于所测已有方法的最佳值 27.9%。',
+      why: '测试排障记忆时，成对改变历史作业状态或审批结果，检查 agent 是否随之改变行动，而不只检查它能否复述事实。',
+      nodes: ['l3-memory', 'l2-evals', 'l4-longrun'],
+      fresh: 'pattern',
+      level: 2,
+      minutes: 25
+    },
+    {
+      id: '2026-12-20-03',
+      type: 'research',
+      pick: false,
+      title: 'Search-Based Context Engineering for AI Agents: Optimizing Token Usage and Task Performance',
+      source: 'arXiv',
+      url: 'https://arxiv.org/abs/2612.02484',
+      published: '2026-11-25',
+      summary: '论文用多目标搜索联合优化系统提示、工具调用预算和工具返回内容；在事实核验任务上，所测配置在准确率无显著损失时节省 8%–27% token，问答任务最多节省 23%。',
+      why: '给 pipeline 排障工具设定候选日志截取长度与调用预算，用自己的回归集比较正确率和 token，而不是只凭直觉压缩上下文。',
+      nodes: ['l2-context', 'l2-tools', 'l5-cost'],
+      fresh: 'pattern',
+      level: 3,
+      minutes: 25
+    },
+    {
+      id: '2026-12-20-04',
+      type: 'research',
+      pick: false,
+      title: 'AutoResearch Arena: An Evidence-Linked Benchmark for Auto-research Agents',
+      source: 'arXiv',
+      url: 'https://arxiv.org/abs/2612.10395',
+      published: '2026-12-07',
+      summary: '该基准同时评估最终产物、记录的实验轨迹和基于计划及日志的过程；140 个评测条件中 125 个获得有效任务分数，审计还发现一次运行修改最终估计器后没有记录重测。',
+      why: '给自动优化数据作业的 agent 保留代码版本、实验参数、运行日志和最终结果的关联；修改方案后重新实测，避免报告脱离证据。',
+      nodes: ['l2-evals', 'l5-observe', 'l4-coding'],
+      fresh: 'pattern',
+      level: 2,
+      minutes: 20
+    },
+    {
+      id: '2026-12-20-05',
+      type: 'research',
+      pick: false,
+      title: 'Equip, Don\'t Replace: Query-Time Memory Organisation with Retrieval as a Tool',
+      source: 'arXiv',
+      url: 'https://arxiv.org/abs/2612.09750',
+      published: '2026-12-06',
+      summary: 'REMMI 让 agent 在回答时调用优化后的检索器并组织多条记忆；在 ATM-Bench 的 Hard 子集（31 个多证据问题、每个配置三次运行）上，答案质量分从 32.8 提升到 49.8。',
+      why: '把现有作业日志和知识库检索封装为工具，让 Claude Code 负责跨结果组合；数据集规模较小，上线前仍需用自己的问题验证。',
+      nodes: ['l3-memory', 'l3-rag', 'l2-tools'],
+      fresh: 'pattern',
+      level: 2,
+      minutes: 20
+    },
+    {
+      id: '2026-12-20-06',
+      type: 'research',
+      pick: false,
+      title: 'E2Mem: Learning to Evolve Agentic Memory Efficiently via Reasoning within Semantic Boundaries',
+      source: 'arXiv',
+      url: 'https://arxiv.org/abs/2612.05645',
+      published: '2026-12-03',
+      summary: 'E2Mem 按语义边界切分记忆，并结合推理与强化学习改进记忆构建；论文报告其在 LongMemEval 上达到 2.7 倍上下文压缩，准确率优于对照基线。',
+      why: '整理长时间排障记录时，可以按完整事件而非固定字数切块，并用检索与下游任务评测检查压缩是否丢失上下文。',
+      nodes: ['l3-memory', 'l2-context'],
+      fresh: 'pattern',
+      level: 3,
+      minutes: 20
+    },
+    {
+      id: '2026-12-20-07',
+      type: 'news',
+      pick: false,
+      title: 'How datasette.io (and the Datasette advent calendar) are built on top of Datasette',
+      source: 'Datasette / Simon Willison',
+      url: 'https://datasette.io/videos/day-19-how-datasette-io-works',
+      published: '2026-12-19',
+      summary: 'Simon Willison 展示 Datasette 网站如何将 SQLite 数据随代码部署，并以 GitHub Actions 构建数据库、执行健全性检查后发布；视频转录页面使用 MacWhisper 和 Claude Code 制作。',
+      why: '可借鉴到内容型数据 pipeline：把生成数据与代码一起版本化，在发布前运行检查，并保留可追溯的构建流程。',
+      nodes: ['l2-workflow', 'l4-coding', 'l5-observe'],
+      fresh: 'pattern',
+      level: 1,
+      minutes: 8
+    }
+  ]
+};
