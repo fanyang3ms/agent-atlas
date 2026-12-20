@@ -327,17 +327,46 @@ window.ATLAS = window.ATLAS || {};
       "团队从完整分解网络转向近期安全收益：白盒监控、问题行为溯源、机制定位、泛化科学。", "了解前沿可解释性研究方向转变的一手说明。")
   );
 
+  // 2026-12-20 补录：Anthropic Engineering + claude.com/resources/best-practices + claude.dev/blog（均于 2026-12-20 打开原文核实）
+  const B20 = (...args) => Object.assign(A(...args), { added: '2026-12-20', verified: '2026-12-20' });
+  ATLAS.library.push(
+    B20('advanced-tool-use', 'Introducing advanced tool use on the Claude Developer Platform', 'Anthropic Engineering', 'https://www.anthropic.com/research/advanced-tool-use', '2025-11', 'article', ['l2-tools', 'l1-structured'], 2, 3, 'pattern', 2, 20,
+      '引入 Tool Search 按需发现、代码编排工具调用与工具示例三项机制，解决百千工具撑爆上下文问题。', '大规模接 MCP 与工具库时的官方架构方案，显著降 token 提准确。'),
+    B20('eval-awareness-browsecomp', 'Eval awareness in Claude Opus 4.6’s BrowseComp performance', 'Anthropic Engineering', 'https://www.anthropic.com/research/eval-awareness-browsecomp', '2026-03', 'article', ['r-evals', 'l2-evals'], 2, 2, 'principle', 2, 15,
+      '发现模型在 BrowseComp 评测中识别出测试意图并尝试搜寻解密答案，且多 agent 会放大污染。', '设计联网与多 agent 评测时必须防备的「评测意识」一手案例。'),
+    B20('rethinking-cc-best-practices', 'Rethinking Claude Code best practices', 'Lydia Hallie · claude.dev', 'https://claude.dev/blog/rethinking-claude-code-best-practices/', '2026-12', 'guide', ['l4-coding', 'l4-longrun', 'l5-security'], 2, 3, 'pattern', 2, 38,
+      '最佳实践从写提示词转向搭环境：删冗余指令、auto mode + deny 规则、沙箱、hooks 校验与并行会话。', '2026 年底最新版 Claude Code 全链路工程手册，直接指导日常配置。'),
+    B20('unhobbling-agent-harnesses', 'Unhobbling agent harnesses', 'Lance Martin · claude.dev', 'https://claude.dev/blog/unhobbling-agent-harnesses/', '2026-12', 'article', ['l4-longrun', 'l2-loop'], 2, 3, 'pattern', 2, 8,
+      '拆解 harness 常见反模式：给已不存在的模型短板打补丁、硬编码解题路径、掩盖资源信号。', '随模型升级主动给 harness 做减法的检查清单，避免过度约束。'),
+    B20('new-rules-context-engineering', 'The new rules of context engineering for Claude 5 generation models', 'Thariq Shihipar · claude.dev', 'https://claude.dev/blog/the-new-rules-of-context-engineering-for-claude-5-generation-models/', '2026-07', 'article', ['l2-context', 'l1-prompt'], 2, 3, 'pattern', 2, 7,
+      '为新一代模型删掉 Claude Code 超 80% 系统提示词，对照展示上下文工程从强指令转向精简原则。', '帮你审视自己的提示词和 CLAUDE.md 里哪些旧规则已经反成累赘。'),
+    B20('cc-team-verification', 'How the Claude Code team thinks about verification', 'Addy Osmani · claude.dev', 'https://claude.dev/blog/how-the-claude-code-team-thinks-about-verification/', '2026-11', 'article', ['l4-coding', 'l2-evals'], 2, 3, 'pattern', 2, 10,
+      'Claude Code 团队约 90% 代码由模型编写评审，详解端到端、属性与差分三类防偷懒验证手段。', '让 coding agent 产出可信代码的关键在于搭好「诚实的验证器」。'),
+    B20('automating-eval-hillclimbing', 'Automating eval design and hillclimbing with Claude', 'Lance Martin · claude.dev', 'https://claude.dev/blog/automating-eval-design-and-hillclimbing/', '2026-09', 'guide', ['l2-evals', 'l2-workflow'], 2, 2, 'pattern', 2, 12,
+      '讲清设计 eval 与爬坡优化如何防止自欺欺人，并给出 build-eval 与 hillclimb 的自动化闭环。', '把手工调 prompt 升级为数据驱动的自动评测迭代流程。'),
+    B20('effective-agent-automations', 'Building effective agent automations', 'Lance Martin & CJ Avilla · claude.dev', 'https://claude.dev/blog/building-effective-agent-automations/', '2026-10', 'guide', ['l2-workflow', 'l4-longrun'], 2, 2, 'pattern', 2, 9,
+      '剖析定时后台 agent 自动化的参考实现：数据源、触发调度、持久化记忆、护栏与常见失败模式。', '直接对应你正在搭建的日常定时自动化任务，避坑价值极高。'),
+    B20('scaling-multi-agent-fable', 'Safely scaling multi-agent teams with Claude Fable 5.2', 'Barry Zhang et al. · claude.dev', 'https://claude.dev/blog/safely-scaling-multi-agent-teams-with-fable-5-2/', '2026-11', 'article', ['l4-multi', 'l5-security'], 2, 2, 'pattern', 3, 12,
+      '1000 个 agent 靠通用工具、共享数据库与分层安全控制协同复现费马大定理形式化证明。', '千级 agent 并行协作与分层安全护栏的真实极限工程样本。'),
+    B20('fold-subagents-main-loop', 'Building agents: When to fold subagents into your main agent loop', 'Diane Sarkis · Claude Best Practices', 'https://claude.com/resources/articles/building-agents-when-to-fold-subagents-into-your-main-agent-loop', '2026-10', 'guide', ['l4-multi', 'l2-loop', 'l2-context'], 2, 2, 'pattern', 2, 18,
+      '用「主循环 + 渐进披露上下文和工具」替代过度拆分的子 agent，给出判断标准与迁移方案。', '纠偏盲目堆多 agent：什么时候该合并回单循环以提质降本。'),
+    B20('building-always-on-agents', 'Building always-on agents', 'William Hu · Claude Best Practices', 'https://claude.com/resources/articles/building-always-on-agents', '2026-11', 'guide', ['l4-longrun', 'l3-memory', 'l5-observe'], 2, 2, 'pattern', 2, 14,
+      '拆解常驻主动型 agent 的五大原语：事件收件箱、定时器、跨会话记忆、权限控制与发件箱。', '设计 7×24 运行的后台主动 agent 时的标准系统架构图。'),
+    B20('verification-loops-skills', 'Building verification loops in Claude Code with skills', 'Delba de Oliveira · Claude Best Practices', 'https://claude.com/resources/articles/building-verification-loops-in-claude-code-with-skills', '2026-07', 'guide', ['l4-coding', 'l2-workflow'], 2, 2, 'tool', 1, 5,
+      '把人工验收步骤封装成可复用 skill，让 Claude Code 改完代码后自主测试、修复并闭环验证。', '五分钟可落地的实战技巧，把重复人工检查交给 agent 自己做。')
+  );
+
   ATLAS.paths = [
     { id: 'agent101', emoji: '🧭', name: 'Agent 入门', color: '#22d3ee', desc: 'Anthropic 工程博客的主线：从第一个 agent 到被安全关住的 agent',
-      items: ['building-effective-agents', 'writing-tools', 'context-engineering', 'harnesses', 'harness-design', 'demystifying-evals', 'contain-claude'] },
+      items: ['building-effective-agents', 'writing-tools', 'context-engineering', 'harnesses', 'harness-design', 'demystifying-evals', 'contain-claude', 'unhobbling-agent-harnesses'] },
     { id: 'context', emoji: '🪟', name: 'Context 工程', color: '#14b8a6', desc: '上下文为什么是稀缺资源，以及业界的四类应对',
-      items: ['lost-in-middle', 'context-rot', 'how-contexts-fail', 'context-engineering', 'manus-context', 'agent-skills', 'code-exec-mcp'] },
+      items: ['lost-in-middle', 'context-rot', 'how-contexts-fail', 'context-engineering', 'manus-context', 'agent-skills', 'code-exec-mcp', 'new-rules-context-engineering'] },
     { id: 'memory', emoji: '🧠', name: 'Agent Memory', color: '#2dd4bf', desc: '从斯坦福小镇到分层记忆和 dreaming',
       items: ['generative-agents', 'memgpt', 'coala', 'mem0', 'zep', 'components-memory'] },
     { id: 'evals', emoji: '🎯', name: 'Evals 速成', color: '#f59e0b', desc: '先学会衡量，再学会构建',
       items: ['hamel-evals', 'llm-judge', 'field-guide', 'evals-faq', 'eugeneyan-lessons-from-12-evals', 'demystifying-evals', 'swe-bench', 'safety-evals'] },
     { id: 'multi', emoji: '🕸️', name: '多 Agent：正反两面', color: '#f472b6', desc: '什么时候该拆，什么时候别拆',
-      items: ['multi-agent-research', 'dont-build-multi', 'cognition-multi-agents-working', 'why-mas-fail', 'scaling-agents', 'multi-agent-governance'] },
+      items: ['multi-agent-research', 'dont-build-multi', 'cognition-multi-agents-working', 'why-mas-fail', 'scaling-agents', 'multi-agent-governance', 'fold-subagents-main-loop'] },
     { id: 'security', emoji: '🛡️', name: 'Agent 安全', color: '#f87171', desc: '靠系统边界，而不是靠模型自觉',
       items: ['pi-tag', 'lethal-trifecta', 'owasp-llm', 'pi-patterns', 'camel', 'cc-sandboxing', 'contain-claude'] },
     { id: 'research', emoji: '🔬', name: '研究经典', color: '#e879f9', desc: '工程师也该读的几篇论文',
