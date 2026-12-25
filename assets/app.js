@@ -204,7 +204,7 @@
     if (!xs.length) return '';
     const must = nodeMust(id), done = must.filter(x => libRead(x.id)).length;
     return '<div style="margin-top:16px"><b class="small">📚 文库 · 必读 ' + done + '/' + must.length + (nodeMustDone(id) ? ' ✓ 挑战奖励翻倍' : '') + '</b>'
-      + xs.slice(0, 8).map(x => '<div class="side-lib"><span class="pill ' + TIER[x.tier].cls + '">' + TIER[x.tier].n + '</span><a href="' + esc(x.url) + '" target="_blank" rel="noopener" data-lopen="' + x.id + '">' + esc(x.title) + '</a>' + (libRead(x.id) ? '<span style="color:var(--ok)">✓</span>' : '<button class="btn sm" data-lread="' + x.id + '">+' + TIER[x.tier].xp + '</button>') + '</div>').join('')
+      + xs.slice(0, 8).map(x => '<div class="side-lib"><span class="pill ' + TIER[x.tier].cls + '">' + TIER[x.tier].n + '</span><a href="' + esc(x.url) + '" target="_blank" rel="noopener" data-lopen="' + x.id + '">' + esc(x.title) + '</a>' + (getGuide(x) ? '<button class="btn sm outline-btn" data-lguide="' + x.id + '" title="打开中文提纲">📖</button>' : '') + (libRead(x.id) ? '<span style="color:var(--ok)">✓</span>' : '<button class="btn sm" data-lread="' + x.id + '">+' + TIER[x.tier].xp + '</button>') + '</div>').join('')
       + (xs.length > 8 ? '<a class="small" href="#library" style="color:var(--c2)">… 还有 ' + (xs.length - 8) + ' 篇，去文库看</a>' : '') + '</div>';
   }
   function taskHTML(step, title, sub, xp, log) {
@@ -615,7 +615,8 @@
     if (monthsSince((x.verified || x.added).slice(0, 7)) > HALF[x.fresh]) return { cls: 'warn', label: '⚠️ 过保鲜期' };
     return { cls: 'ok', label: '✅ 当前有效' };
   }
-  const ageMo = x => monthsSince(x.date.length === 4 ? x.date + '-06' : x.date.slice(0, 7));
+  const normYM = d => /^\d{4}-\d{2}/.test(d) ? d.slice(0, 7) : d.slice(0, 4) + '-06';
+  const ageMo = x => monthsSince(normYM(x.date));
   const isRecent = x => ageMo(x) <= 12;
   function ageHTML(x) {
     const m = Math.max(0, ageMo(x));
@@ -649,6 +650,8 @@
       + '<div class="bi-sum">' + esc(x.summary) + '</div>' + (compact ? '' : '<div class="why">💡 为什么读：' + esc(x.why) + '</div>')
       + (x.retired && x.supersededBy && libById[x.supersededBy] ? '<div class="why" style="background:rgba(148,163,184,.1);color:#cbd5e1">➡️ 已被取代，改读：' + esc(libById[x.supersededBy].title) + '</div>' : '')
       + '<div class="bi-foot">' + (compact ? '' : nodes + paths) + '<span style="flex:1"></span>'
+      + (getGuide(x) ? '<button class="btn sm outline-btn" data-lguide="' + x.id + '">📖 中文提纲</button>' : '')
+      + '<button class="btn sm ghost" data-lprompt="' + x.id + '" title="复制 AI 精读深挖 Prompt">🤖 深挖</button>'
       + '<button class="btn sm ghost" data-lflag="' + x.id + '" title="内容过时或链接失效">' + (libFlag(x.id) ? '🚩 已标记' : '🚩') + '</button>'
       + '<button class="btn sm ghost" data-lstar="' + x.id + '">' + (libStar(x.id) ? '★ 已收藏' : '☆ 稍后读') + '</button>'
       + '<button class="btn sm ' + (read ? '' : 'primary') + '" data-lread="' + x.id + '" ' + (read ? 'disabled' : '') + '>' + (read ? '✓ 已读' : '✓ 读过了 +' + t.xp) + '</button></div></div></div>';
@@ -658,21 +661,29 @@
     $$('[data-lopen]', root).forEach(a => a.addEventListener('click', e => { if (markLibRead(a.dataset.lopen, e)) setTimeout(redraw, 300); }));
     $$('[data-lstar]', root).forEach(b => b.onclick = () => { const id = b.dataset.lstar; S.lstar[id] = { on: !libStar(id), t: Date.now() }; save(); redraw(); });
     $$('[data-lflag]', root).forEach(b => b.onclick = () => { const id = b.dataset.lflag; const on = !libFlag(id); S.lflag[id] = { on, t: Date.now() }; save(); FX.toast(on ? '🚩 已标记，周日的文库维护会优先复核' : '已取消标记'); redraw(); });
+    $$('[data-lguide]', root).forEach(b => b.onclick = () => { const x = libById[b.dataset.lguide]; if (x) openGuide(x, 'lib', redraw); });
+    $$('[data-lprompt]', root).forEach(b => b.onclick = () => { const x = libById[b.dataset.lprompt]; if (x) copyDeepPrompt(x); });
   }
-  // 今日一篇经典：当前课程节点的未读必读 → 新入库 → 高热度必读
+  // 今日一篇新作/经典：提高日期权重，先推较新的好文章（必读/推荐），读完再逐步推更早的
   function classicOfDay() {
     const log = S.days[TODAY]; const node = log && log.day ? dayObj(log.day).node : null;
-    if (S.lclassic && S.lclassic.date === TODAY && S.lclassic.v === 2 && libById[S.lclassic.id]) return libById[S.lclassic.id];
-    // 先看近一年：当前节点 → 新入库 → 级别/热度/越新越好；近一年都读完了才回到老经典
+    if (S.lclassic && S.lclassic.date === TODAY && libById[S.lclassic.id] && (S.lclassic.v === 3 || libRead(S.lclassic.id))) return libById[S.lclassic.id];
     const unread = LIB.filter(x => !libRead(x.id) && !x.retired), recent = unread.filter(isRecent);
-    const rank = (a, b) => a.tier - b.tier || b.heat - a.heat || b.date.localeCompare(a.date);
-    const pick = recent.filter(x => node && x.nodes.includes(node)).sort(rank)[0]
-      || recent.filter(isNew).sort(rank)[0]
+    const score = x => {
+      const m = Math.max(0, ageMo(x));
+      const recency = m <= 12 ? 120 - m * 10 : -((m - 12) * 2);
+      const tier = x.tier === 1 ? 18 : x.tier === 2 ? 10 : 0;
+      const heat = (x.heat || 1) * 4;
+      const rel = node && x.nodes.includes(node) ? 6 : 0;
+      return recency + tier + heat + rel;
+    };
+    const rank = (a, b) => score(b) - score(a) || normYM(b.date).localeCompare(normYM(a.date)) || a.tier - b.tier || (b.heat || 1) - (a.heat || 1);
+    const pick = recent.filter(x => x.tier <= 2).sort(rank)[0]
       || recent.sort(rank)[0]
-      || unread.filter(x => node && x.nodes.includes(node) && x.tier === 1)[0]
+      || unread.filter(x => x.tier <= 2).sort(rank)[0]
       || unread.sort(rank)[0];
     if (!pick) return null;
-    S.lclassic = { date: TODAY, id: pick.id, v: 2 }; return pick;
+    S.lclassic = { date: TODAY, id: pick.id, v: 3 }; return pick;
   }
   let lTab = 'paths', lTier = 0, lType = '', lQ = '', lOpen = null, lSort = 'rank';
   function renderLibrary() {
@@ -690,7 +701,7 @@
       }).join('');
     } else {
       const q = lQ.toLowerCase();
-      const list = LIB.filter(x => (!lTier || x.tier === lTier) && (!lType || x.type === lType) && (lTab !== 'star' || libStar(x.id)) && (lTab !== 'unread' || !libRead(x.id)) && (lTab !== 'new' || isNew(x)) && (lTab !== 'recent' || isRecent(x))
+      const list = LIB.filter(x => (!lTier || x.tier === lTier) && (!lType || x.type === lType) && (lTab !== 'star' || libStar(x.id)) && (lTab !== 'unread' || !libRead(x.id)) && (lTab !== 'new' || isNew(x)) && (lTab !== 'recent' || isRecent(x)) && (lTab !== 'guide' || !!getGuide(x))
         && (!q || (x.title + x.summary + x.why + x.source).toLowerCase().includes(q)));
       if (lTab === 'nodes') {
         body = D.layers.map(L => {
@@ -710,7 +721,7 @@
     }
     $('#app').innerHTML = '<div class="page"><div class="section-title">📚 经典文库</div><div class="sub">业界公认值得读的文章 · 已读 ' + read + ' / ' + total + ' · 必读 ' + mustRead + ' / ' + must.length + ' · 必读 +30 / 推荐 +20 / 延伸 +10 XP</div>'
       + (log ? '<div class="banner glass" style="border-color:rgba(34,211,238,.35);background:rgba(34,211,238,.06)"><div class="e">📜</div><div class="t"><b>本周文库变化 · ' + esc(log.date) + '</b><div class="mute small">' + esc(log.summary) + '</div></div></div>' : '')
-      + '<div class="j-tools">' + tab('paths', '🧭 阅读路线') + tab('nodes', '🌌 按节点') + tab('all', '📋 全部') + tab('unread', '未读') + tab('star', '⭐ 稍后读') + tab('recent', '🕐 近一年 ' + LIB.filter(isRecent).length) + tab('new', '🆕 新入库')
+      + '<div class="j-tools">' + tab('paths', '🧭 阅读路线') + tab('guide', '📖 有提纲 ' + LIB.filter(x => !!getGuide(x)).length) + tab('nodes', '🌌 按节点') + tab('all', '📋 全部') + tab('unread', '未读') + tab('star', '⭐ 稍后读') + tab('recent', '🕐 近一年 ' + LIB.filter(isRecent).length) + tab('new', '🆕 新入库')
       + (lTab !== 'paths' ? '<select id="ltier" class="btn sm"><option value="0">全部级别</option><option value="1" ' + (lTier === 1 ? 'selected' : '') + '>必读</option><option value="2" ' + (lTier === 2 ? 'selected' : '') + '>推荐</option><option value="3" ' + (lTier === 3 ? 'selected' : '') + '>延伸</option></select>'
         + '<select id="ltype" class="btn sm"><option value="">全部类型</option>' + Object.entries(TYPE).map(([k, v]) => '<option value="' + k + '" ' + (lType === k ? 'selected' : '') + '>' + v + '</option>').join('') + '</select>'
         + (lTab !== 'nodes' && lTab !== 'recent' ? '<select id="lsort" class="btn sm"><option value="rank">推荐排序</option><option value="new" ' + (lSort === 'new' ? 'selected' : '') + '>最新优先</option></select>' : '')
@@ -769,14 +780,26 @@
       + '<div class="bi-body"><div class="bi-head"><a href="' + esc(it.url) + '" target="_blank" rel="noopener" class="bi-title" data-open="' + it.id + '">' + esc(it.title) + ' ↗</a>' + (it.pick ? '<span class="chip pick">⭐ 推荐精读</span>' : '') + '</div>'
       + '<div class="bi-meta"><span>' + esc(it.source) + '</span><span>·</span><span class="mono">' + esc(it.published || '') + '</span><span class="fresh ' + f.cls + '">' + f.label + '</span><span class="chip">⏱ ' + (it.minutes || 5) + ' min</span><span class="chip">' + '★'.repeat(lv) + '☆'.repeat(3 - lv) + '</span></div>'
       + '<div class="bi-sum">' + esc(it.summary) + '</div><div class="why">💡 对我有什么用：' + esc(it.why) + '</div>'
-      + '<div class="bi-foot">' + nodes + '<span style="flex:1"></span><button class="btn sm ghost" data-star="' + it.id + '">' + (star ? '★ 已收藏' : '☆ 稍后读') + '</button>'
+      + '<div class="bi-foot">' + nodes + '<span style="flex:1"></span>'
+      + (getGuide(it) ? '<button class="btn sm outline-btn" data-bguide="' + it.id + '">📖 中文提纲</button>' : '')
+      + '<button class="btn sm ghost" data-bprompt="' + it.id + '" title="复制 AI 精读深挖 Prompt">🤖 深挖</button>'
+      + '<button class="btn sm ghost" data-star="' + it.id + '">' + (star ? '★ 已收藏' : '☆ 稍后读') + '</button>'
       + '<button class="btn sm ' + (read ? '' : 'primary') + '" data-read="' + it.id + '" ' + (read ? 'disabled' : '') + '>' + (read ? '✓ 已读' : '✓ 读过了 +' + XP.brief) + '</button></div></div></div>';
+  }
+  function briefItemById(id) {
+    for (const k of Object.keys(D.briefings || {})) {
+      const hit = (D.briefings[k].items || []).find(i => i.id === id);
+      if (hit) return hit;
+    }
+    return null;
   }
   function markRead(id, e) { if (S.bread[id]) return false; S.bread[id] = TODAY; addXP(XP.brief, e); return true; }
   function bindBriefItems(root, redraw) {
     $$('[data-read]', root).forEach(b => b.onclick = e => { if (markRead(b.dataset.read, e)) redraw(); });
     $$('[data-open]', root).forEach(a => a.addEventListener('click', e => { if (markRead(a.dataset.open, e)) setTimeout(redraw, 300); }));
     $$('[data-star]', root).forEach(b => b.onclick = () => { const id = b.dataset.star; S.bstar[id] = { on: !isStar(id), t: Date.now() }; save(); redraw(); });
+    $$('[data-bguide]', root).forEach(b => b.onclick = () => { const it = briefItemById(b.dataset.bguide); if (it) openGuide(it, 'brief', redraw); });
+    $$('[data-bprompt]', root).forEach(b => b.onclick = () => { const it = briefItemById(b.dataset.bprompt); if (it) copyDeepPrompt(it); });
   }
   let bTab = 'all', bNode = '', bDate = '';
   function renderBriefing() {
@@ -814,9 +837,120 @@
   function renderWeekly() { lockedPage('📅', '周回顾', 'v3', '每周日解锁：汇总 7 张卡、测验正确率和笔记，引导写 300 字周总结。', ['🧩 本周知识串联', '❌ 错题复习', '🔁 间隔复习', '🔮 下周预告']); }
 
   // ================================================================
+  // GUIDE READER (中文提纲 + 图解 + 深挖 Prompt + 30 秒自测)
+  // ================================================================
+  function getGuide(item) { return (item && item.guide) || (D.guides && item && D.guides[item.id]) || null; }
+  function copyText(txt, msg) {
+    const done = () => FX.toast(msg || '📋 已复制到剪贴板');
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(done).catch(() => fallbackCopy(txt, done));
+    } else fallbackCopy(txt, done);
+  }
+  function fallbackCopy(txt, done) {
+    const ta = document.createElement('textarea'); ta.value = txt; ta.style.cssText = 'position:fixed;left:-9999px';
+    document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch {} ta.remove(); done();
+  }
+  function copyDeepPrompt(item) {
+    const ns = (item.nodes || []).filter(id => nodeById[id]).map(id => nodeById[id].name).join('、');
+    const prompt = [
+      '请帮我用中文深度精读这篇文章，少写大段文字，多用结构化要点、对比表和 ASCII/流程图讲清：',
+      '标题：' + item.title,
+      '来源：' + item.source + (item.published || item.date ? '（' + (item.published || item.date) + '）' : ''),
+      '链接：' + item.url,
+      ns ? '关联知识节点：' + ns : '',
+      '',
+      '我的背景：有工程背景，日常做数据 pipeline 与 Claude Code 自动化开发。',
+      '请按以下结构输出：',
+      '1. 一句话核心结论（解决什么痛点）',
+      '2. 核心机制图解（画流程图或分层架构图，标出关键输入/输出与边界）',
+      '3. 最有价值的 3–5 个实证数据或反直觉发现（带基线对比）',
+      '4. 适用边界与常见踩坑点',
+      '5. 对我写数据 pipeline / Claude Code skills & hooks 的 2–3 条可直接落地建议',
+      '最后留出 2 个启发追问，方便我继续针对细节向你发问。'
+    ].filter(Boolean).join('\n');
+    copyText(prompt, '🤖 已复制深挖 Prompt，直接粘到 Claude / Copilot 即可');
+  }
+  function renderDiagram(dg) {
+    if (!dg) return '';
+    const colors = ['#22d3ee', '#6366f1', '#14b8a6', '#f472b6', '#f59e0b', '#e879f9'];
+    let inner = '';
+    if (dg.type === 'flow' && dg.steps) {
+      inner = '<div class="g-flow">' + dg.steps.map((s, i) => {
+        const c = s.c || colors[i % colors.length];
+        return (i ? '<div class="g-arr">→</div>' : '')
+          + '<div class="g-step" style="--sc:' + c + '"><span class="sn">' + String(i + 1).padStart(2, '0') + (s.tag ? ' · ' + esc(s.tag) : '') + '</span><b>' + esc(s.t) + '</b>' + (s.d ? '<small>' + esc(s.d) + '</small>' : '') + '</div>';
+      }).join('') + '</div>';
+    } else if (dg.type === 'layers' && dg.layers) {
+      inner = '<div class="g-layers">' + dg.layers.map((l, i) => {
+        const c = l.c || colors[i % colors.length];
+        const items = (l.items || []).map(x => '<span class="g-badge">' + esc(x) + '</span>').join('');
+        return '<div class="g-layer" style="--lc:' + c + '"><div class="g-layer-l"><b>' + esc(l.t) + '</b>' + (l.sub ? '<small>' + esc(l.sub) + '</small>' : '') + '</div><div class="g-layer-r">' + items + '</div></div>';
+      }).join('') + '</div>';
+    } else if (dg.type === 'compare' && dg.left && dg.right) {
+      inner = '<div class="g-cmp">'
+        + '<div class="g-cmp-col left"><h5>' + esc(dg.left.t) + '</h5><ul>' + (dg.left.items || []).map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></div>'
+        + '<div class="g-cmp-col right"><h5>' + esc(dg.right.t) + '</h5><ul>' + (dg.right.items || []).map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></div>'
+        + '</div>';
+    } else if (dg.ascii) {
+      inner = '<pre class="g-pre">' + esc(dg.ascii) + '</pre>';
+    }
+    return '<div class="g-sec"><div class="g-sec-h">🗺️ ' + esc(dg.title || '核心图解') + '</div><div class="g-diag">' + inner + (dg.note ? '<div class="g-diag-note">💡 ' + esc(dg.note) + '</div>' : '') + '</div></div>';
+  }
+  function openGuide(item, kind, redraw) {
+    const g = getGuide(item); if (!g) return;
+    const isLib = kind === 'lib';
+    const read = isLib ? libRead(item.id) : !!S.bread[item.id];
+    const star = isLib ? libStar(item.id) : isStar(item.id);
+    const xp = isLib ? TIER[item.tier].xp : XP.brief;
+    const date = item.published || item.date || '';
+    const nodes = (item.nodes || []).filter(id => nodeById[id]).map(id => {
+      const n = nodeById[id];
+      return '<a class="chip" href="#tree/' + id + '" data-close style="border-color:' + layerById[n.layer].color + '88;text-decoration:none">🌌 ' + esc(n.name) + '</a>';
+    }).join('');
+    const ptsHTML = g.points && g.points.length
+      ? '<div class="g-sec"><div class="g-sec-h">🔑 核心要点</div><div class="g-pts">' + g.points.map(p => '<div class="g-pt"><b>' + esc(p.k) + '</b><span>' + esc(p.v) + '</span></div>').join('') + '</div></div>' : '';
+    const tblHTML = g.table && g.table.rows && g.table.rows.length
+      ? '<div class="g-sec"><div class="g-sec-h">📊 ' + esc(g.table.title || '关键对比') + '</div><div class="g-tbl-wrap"><table class="g-tbl"><thead><tr>' + g.table.headers.map(h => '<th>' + esc(h) + '</th>').join('') + '</tr></thead><tbody>'
+        + g.table.rows.map(r => '<tr>' + r.map(c => '<td>' + esc(c) + '</td>').join('') + '</tr>').join('') + '</tbody></table></div></div>' : '';
+    const exHTML = g.example && g.example.items && g.example.items.length
+      ? '<div class="g-sec"><div class="g-sec-h">🔍 ' + esc(g.example.title || '具体案例') + '</div><div class="g-ex"><ol>' + g.example.items.map(s => '<li>' + esc(s) + '</li>').join('') + '</ol></div></div>' : '';
+    const dualHTML = (g.limits && g.limits.length) || (g.actions && g.actions.length)
+      ? '<div class="g-sec"><div class="g-dual">'
+        + (g.limits && g.limits.length ? '<div class="g-box lim"><h5>⚠️ 边界与局限</h5><ul>' + g.limits.map(s => '<li>' + esc(s) + '</li>').join('') + '</ul></div>' : '')
+        + (g.actions && g.actions.length ? '<div class="g-box act"><h5>🛠️ 工程落地建议</h5><ul>' + g.actions.map(s => '<li>' + esc(s) + '</li>').join('') + '</ul></div>' : '')
+        + '</div></div>' : '';
+    const quizHTML = g.quiz && g.quiz.length
+      ? '<div class="g-sec"><div class="g-sec-h">🧠 30 秒自测（防看过就忘）</div><div class="g-quiz">' + g.quiz.map((q, i) => '<details class="g-qa"><summary>' + (i + 1) + '. ' + esc(q.q) + '</summary><div class="ans">' + esc(q.a) + '</div></details>').join('') + '</div></div>' : '';
+
+    openModal('<div class="g-head"><h2>📖 ' + esc(item.title) + '</h2>'
+      + '<div class="bi-meta"><span>' + esc(item.source) + '</span>' + (date ? '<span>·</span><span class="mono">' + esc(date) + '</span>' : '') + '<span class="chip">⏱ 原文 ' + (item.minutes || 10) + ' min · 提纲 2 min</span>' + nodes + '</div></div>'
+      + '<div class="g-tldr">📌 ' + esc(g.tldr || item.summary) + '</div>'
+      + renderDiagram(g.diagram) + ptsHTML + tblHTML + exHTML + dualHTML + quizHTML
+      + '<div class="g-foot"><a class="btn sm" href="' + esc(item.url) + '" target="_blank" rel="noopener">打开原文 ↗</a>'
+      + '<button class="btn sm outline-btn" id="gPrompt">🤖 复制深挖 Prompt</button>'
+      + '<span style="flex:1"></span>'
+      + '<button class="btn sm ghost" id="gStar">' + (star ? '★ 已收藏' : '☆ 稍后读') + '</button>'
+      + '<button class="btn sm ' + (read ? '' : 'primary') + '" id="gRead" ' + (read ? 'disabled' : '') + '>' + (read ? '✓ 已读' : '✓ 读完提纲 +' + xp) + '</button></div>', 'guide-modal');
+
+    $('#gPrompt').onclick = () => copyDeepPrompt(item);
+    $('#gStar').onclick = () => {
+      if (isLib) S.lstar[item.id] = { on: !libStar(item.id), t: Date.now() };
+      else S.bstar[item.id] = { on: !isStar(item.id), t: Date.now() };
+      save();
+      const nowStar = isLib ? libStar(item.id) : isStar(item.id);
+      $('#gStar').textContent = nowStar ? '★ 已收藏' : '☆ 稍后读';
+      if (redraw) redraw();
+    };
+    $('#gRead').onclick = e => {
+      const ok = isLib ? markLibRead(item.id, e) : markRead(item.id, e);
+      if (ok) { $('#gRead').textContent = '✓ 已读'; $('#gRead').disabled = true; $('#gRead').classList.remove('primary'); if (redraw) redraw(); }
+    };
+  }
+
+  // ================================================================
   // MODAL / SETTINGS
   // ================================================================
-  function openModal(html) { $('#modalBox').innerHTML = `<button class="x" data-close>×</button>` + html; $('#modal').classList.add('show'); bindClose(); }
+  function openModal(html, cls) { $('#modalBox').className = 'modal glass' + (cls ? ' ' + cls : ''); $('#modalBox').innerHTML = `<button class="x" data-close>×</button>` + html; $('#modal').classList.add('show'); bindClose(); }
   function closeModal() { $('#modal').classList.remove('show'); }
   function bindClose() { $$('[data-close]', $('#modalBox')).forEach(b => b.addEventListener('click', closeModal)); }
   $('#modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });

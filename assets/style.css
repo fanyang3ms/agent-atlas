@@ -274,3 +274,88 @@ main{max-width:1220px;margin:0 auto;padding:28px 24px 100px}
 .classic{display:flex;flex-direction:column;gap:4px;margin:-2px 0 14px;padding:10px 14px;border-left:3px solid var(--line);color:var(--mute)}
 .classic a{text-decoration:none;color:var(--text,#e5e7eb)} .classic a:hover{color:var(--c2)}
 .brand img.logo{width:26px;height:26px;align-self:center;text-shadow:none;filter:drop-shadow(0 0 8px rgba(34,211,238,.45));animation:none}
+
+/* ---------- guide modal (outline + diagrams + self-quiz) ---------- */
+.modal.guide-modal{width:min(880px,96vw);padding:26px 28px}
+.g-head{padding-right:28px;margin-bottom:14px}
+.g-head h2{font-size:21px;line-height:1.35;margin-bottom:6px}
+.g-tldr{padding:12px 16px;border-radius:14px;border-left:4px solid var(--c2);background:linear-gradient(100deg,rgba(34,211,238,.12),rgba(99,102,241,.08));font-size:15px;font-weight:600;color:#e6faff;margin:14px 0 18px}
+.g-sec{margin-bottom:18px}
+.g-sec-h{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute);margin-bottom:9px;display:flex;align-items:center;gap:6px;font-weight:700}
+
+/* diagrams */
+.g-diag{padding:16px;border-radius:16px;background:rgba(6,9,20,.65);border:1px solid rgba(34,211,238,.22);overflow-x:auto}
+.g-flow{display:flex;align-items:stretch;gap:8px;flex-wrap:wrap}
+.g-step{flex:1 1 130px;min-width:120px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.045);border:1px solid color-mix(in srgb,var(--sc,var(--c2)) 55%,transparent);display:flex;flex-direction:column;gap:4px}
+.g-step .sn{font-size:11px;font-weight:800;color:var(--sc,var(--c2));font-family:"Cascadia Code",Consolas,monospace}
+.g-step b{font-size:13px;line-height:1.3}
+.g-step small{font-size:12px;color:var(--mute);line-height:1.4}
+.g-arr{display:flex;align-items:center;justify-content:center;color:var(--c2);font-weight:900;font-size:16px;opacity:.8;flex:0 0 auto}
+.g-diag-note{margin-top:10px;padding-top:8px;border-top:1px dashed var(--line);font-size:12px;color:#b8c0e0}
+
+.g-layers{display:flex;flex-direction:column;gap:8px}
+.g-layer{display:grid;grid-template-columns:150px 1fr;gap:12px;align-items:center;padding:10px 14px;border-radius:12px;background:rgba(255,255,255,.04);border-left:4px solid var(--lc,var(--c2))}
+.g-layer-l b{display:block;font-size:13px;color:var(--lc,var(--c2))}
+.g-layer-l small{font-size:11px;color:var(--mute)}
+.g-layer-r{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px}
+.g-badge{padding:2px 9px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid var(--line);font-size:12px}
+
+.g-cmp{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.g-cmp-col{padding:12px 14px;border-radius:12px;border:1px solid var(--line)}
+.g-cmp-col.left{background:rgba(248,113,113,.06);border-color:rgba(248,113,113,.28)}
+.g-cmp-col.right{background:rgba(52,211,153,.07);border-color:rgba(52,211,153,.32)}
+.g-cmp-col h5{font-size:13px;margin-bottom:8px;display:flex;align-items:center;gap:6px}
+.g-cmp-col.left h5{color:#fca5a5} .g-cmp-col.right h5{color:#6ee7b7}
+.g-cmp-col ul{list-style:none;display:flex;flex-direction:column;gap:6px;font-size:13px}
+.g-cmp-col li{padding-left:14px;position:relative}
+.g-cmp-col.left li::before{content:"✕";position:absolute;left:0;color:#f87171;font-size:11px}
+.g-cmp-col.right li::before{content:"✓";position:absolute;left:0;color:#34d399;font-size:11px}
+
+.g-pre{font-family:"Cascadia Code","JetBrains Mono",Consolas,monospace;font-size:12.5px;line-height:1.55;white-space:pre;overflow-x:auto;color:#cfe9ff}
+
+/* key points grid */
+.g-pts{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.g-pt{padding:11px 13px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid var(--line)}
+.g-pt b{display:block;font-size:13px;color:var(--c2);margin-bottom:3px}
+.g-pt span{font-size:13px;color:#dfe3f6;line-height:1.5}
+
+/* compact data table */
+.g-tbl-wrap{overflow-x:auto;border-radius:12px;border:1px solid var(--line)}
+.g-tbl{width:100%;border-collapse:collapse;font-size:13px}
+.g-tbl th{text-align:left;padding:8px 12px;background:rgba(255,255,255,.06);color:#cbd5e1;font-weight:700;border-bottom:1px solid var(--line)}
+.g-tbl td{padding:8px 12px;border-bottom:1px solid rgba(255,255,255,.06);vertical-align:top}
+.g-tbl tr:last-child td{border-bottom:none}
+
+/* example & dual boxes */
+.g-ex{padding:12px 14px;border-radius:12px;background:rgba(139,92,246,.08);border:1px solid rgba(139,92,246,.28);font-size:13px}
+.g-ex ol{padding-left:18px;display:flex;flex-direction:column;gap:5px}
+.g-dual{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.g-dual:has(> :only-child){grid-template-columns:1fr}
+.g-box{padding:12px 14px;border-radius:12px;font-size:13px}
+.g-box.lim{background:rgba(251,191,36,.07);border:1px solid rgba(251,191,36,.26)}
+.g-box.act{background:rgba(34,211,238,.07);border:1px solid rgba(34,211,238,.28)}
+.g-box h5{font-size:12px;margin-bottom:7px;letter-spacing:.06em}
+.g-box.lim h5{color:var(--warn)} .g-box.act h5{color:var(--c2)}
+.g-box ul{list-style:none;display:flex;flex-direction:column;gap:6px}
+.g-box li{padding-left:14px;position:relative;line-height:1.45}
+.g-box.lim li::before{content:"!";position:absolute;left:2px;color:var(--warn);font-weight:800}
+.g-box.act li::before{content:"▸";position:absolute;left:0;color:var(--c2)}
+
+/* self-check quiz */
+.g-quiz{display:flex;flex-direction:column;gap:8px}
+.g-qa{border:1px solid rgba(232,121,249,.28);background:rgba(232,121,249,.06);border-radius:12px;padding:10px 14px}
+.g-qa summary{cursor:pointer;font-weight:600;font-size:13.5px;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.g-qa summary::-webkit-details-marker{display:none}
+.g-qa summary::after{content:"点我看答案 ▾";font-size:11px;color:var(--cr);font-weight:500;white-space:nowrap}
+.g-qa[open] summary::after{content:"收起 ▴"}
+.g-qa .ans{margin-top:8px;padding-top:8px;border-top:1px dashed rgba(232,121,249,.25);font-size:13px;color:#e9d5ff;line-height:1.55}
+
+.g-foot{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding-top:14px;margin-top:6px;border-top:1px solid var(--line)}
+.btn.outline-btn{border-color:rgba(34,211,238,.45);color:#bdf3fb;background:rgba(34,211,238,.09)}
+.btn.outline-btn:hover{background:rgba(34,211,238,.18);border-color:var(--c2)}
+
+@media (max-width:720px){
+  .g-pts,.g-cmp,.g-dual{grid-template-columns:1fr}
+  .g-layer{grid-template-columns:1fr}
+  .modal.guide-modal{padding:18px}
+}
