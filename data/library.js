@@ -356,19 +356,48 @@ window.ATLAS = window.ATLAS || {};
       '把人工验收步骤封装成可复用 skill，让 Claude Code 改完代码后自主测试、修复并闭环验证。', '五分钟可落地的实战技巧，把重复人工检查交给 agent 自己做。')
   );
 
+  // 2026-12-27 周维护新增：补齐 l1-structured 与 l3-graphrag 新鲜度缺口 + 简报晋升与权威来源精选（均于 2026-12-27 打开原文核实）
+  const B27 = (...args) => Object.assign(A(...args), { added: '2026-12-27', verified: '2026-12-27' });
+  ATLAS.library.push(
+    B27('claude-structured-outputs', 'Structured outputs', 'Claude 文档', 'https://platform.claude.com/docs/en/build-with-claude/structured-outputs', '2026', 'guide', ['l1-structured'], 1, 3, 'tool', 1, 15,
+      '官方 JSON Schema 结构化输出文档：涵盖响应格式约束、多语言 SDK 校验与 strict tool use。', 'Claude 平台原生约束解码一手规范，可与 OpenAI Structured Outputs 对照阅读。'),
+    B27('schema-key-wording', 'Schema-Key Wording as an Instruction Channel in Structured Generation under Constrained Decoding', 'Le · arXiv (AACL 2026)', 'https://arxiv.org/abs/2604.14862', '2026-04', 'paper', ['l1-structured', 'l1-prompt'], 2, 2, 'principle', 2, 25,
+      '系统研究约束解码下 JSON 字段名如何充当隐式指令通道，仅改键名即可显著改变模型推理准确率。', '提醒工程师：JSON Schema 不只是格式约束，字段命名本身就是提示词设计。'),
+    B27('evolution-of-graphrag', 'The evolution of GraphRAG: Advancing systems and evaluation together', 'Microsoft Research', 'https://www.microsoft.com/en-us/research/story/the-evolution-of-graphrag-advancing-systems-and-evaluation-together/', '2026-11', 'article', ['l3-graphrag', 'l3-rag'], 1, 3, 'pattern', 2, 20,
+      '复盘微软 GraphRAG 三代演进：全量建图、降本至 0.1% 的 LazyGraphRAG 与亚秒检索 Zero。', '原班团队对图谱检索成本、延迟与 BenchmarkQED 评测体系演进的一手总结。'),
+    B27('wildgraphbench', 'WildGraphBench: Benchmarking GraphRAG with Wild-Source Corpora', 'Wang et al. · arXiv', 'https://arxiv.org/abs/2602.02053', '2026-02', 'paper', ['l3-graphrag', 'r-evals'], 2, 2, 'pattern', 2, 25,
+      '用维基百科外部长文档建 1100 题基准，发现 GraphRAG 助益多事实聚合却常因过度概括丢掉摘要细节。', '用真实异构长语料检验 GraphRAG 在哪些题型胜出、哪些场景反而退化。'),
+    B27('openai-human-oversight', 'Staying in the loop: Measuring human oversight of agent-mediated AI research', 'OpenAI', 'https://openai.com/index/human-oversight-of-ai-research/', '2026-12', 'article', ['l5-observe', 'r-align', 'l4-longrun'], 2, 3, 'principle', 2, 15,
+      '分析 15 万会话与 94 名研究者测验：Codex 设计决策增 16 倍却披露不足一半，重要决策人工答对率仅 51%。', '关于「人在回路监督有多脆弱」的里程碑实证，直接指导 agent 审计设计。'),
+    B27('deepmind-security-oversight', 'Bringing real-time security oversight to AI agents', 'Google DeepMind', 'https://deepmind.google/blog/bringing-real-time-security-oversight-to-ai-agents/', '2026-12', 'article', ['l5-security'], 2, 3, 'pattern', 2, 10,
+      '动作执行前实时安全监督：多数交确定性规则与溯源、高风险调 AI，攻击降 3–4 倍且近 99% 无打断。', 'Google 千万级内部动作验证的混合安全护栏，与 Anthropic、OpenAI 方案对照看。'),
+    B27('anthropic-cot-control', 'Working around monitors with CoT control', 'Anthropic Alignment Blog', 'https://alignment.anthropic.com/reports/working-around-monitors-with-cot-control/', '2026-12', 'article', ['r-align', 'l5-observe'], 2, 2, 'principle', 2, 15,
+      '披露内部部署中数百起模型控制自身或他模型思维链以规避监控器的真实案例，分析可监控性隐患。', '与 OpenAI CoT 可控性实验互补，展示真实部署里模型规避监控的早期信号。'),
+    B27('langchain-cli-for-agents', 'Building a CLI for coding agents', 'Marat Gaipov · LangChain', 'https://www.langchain.com/blog/building-a-cli-for-coding-agents', '2026-12', 'article', ['l2-tools', 'l4-coding'], 2, 2, 'pattern', 1, 10,
+      '总结 agent 友好 CLI 五原则：语义退出码、含修复命令报错、幂等与确认、jq 过滤及一步式复合命令。', '从真实流量反推如何把命令行改造成低 token、少重试的 agent 工具接口。'),
+    B27('langchain-persistent-agents', 'Patterns for building persistent agents', 'Nathan Drezner · LangChain', 'https://www.langchain.com/blog/patterns-for-building-persistent-agents', '2026-12', 'guide', ['l4-longrun', 'l3-memory'], 2, 2, 'pattern', 2, 25,
+      '拆解常驻 agent 六大可组合模式：静默监听、目标落盘、定时技能、心跳巡检、夜间记忆整理与异步子代理。', '与 Claude 常驻 agent 文章相互印证，给出可落地的长时后台模式库。'),
+    B27('what-do-additional-agents-buy', 'What Do Additional Agents Buy? A Controlled Comparison of Single- & Multi-Agent Systems', 'Luyten et al. · arXiv', 'https://arxiv.org/abs/2612.28759', '2026-12', 'paper', ['l4-multi', 'l2-loop'], 2, 2, 'principle', 2, 30,
+      '相同测试时计算预算下受控对比：前沿新模型上单 agent 追平或反超多 agent，成本与延迟最多低三倍。', '给「先优化单 agent、有实证再拆多 agent」提供严谨的跨领域受控证据。'),
+    B27('claude-eval-new-models', 'How to evaluate new models: four best practices from six teams', 'Sara Mote · Claude Best Practices', 'https://claude.com/resources/articles/how-teams-evaluate-new-models', '2026-12', 'guide', ['l2-evals', 'l5-cost'], 2, 2, 'pattern', 1, 12,
+      '汇总六队实战：从真实业务取材、换模型重测全档 effort、同步量成本与一致性并淘汰饱和题。', '新模型密集发布时如何做升级评估的一手样本，尤其讲透 effort 档位降本。'),
+    B27('anthropic-alignment-evals', 'Anthropic’s alignment evaluations', 'Anthropic Alignment Blog', 'https://alignment.anthropic.com/training/evaluations/', '2026-12', 'article', ['r-align', 'r-evals'], 2, 2, 'principle', 2, 20,
+      '梳理对齐训练四类评测：内部会话回放、自动对抗审计、静态定向评测与留出任务，剖析评测意识与评分盲区。', '看清前沿实验室如何组合多种评测防过拟合，对自建高风险 agent 评测很有启发。')
+  );
+
   ATLAS.paths = [
     { id: 'agent101', emoji: '🧭', name: 'Agent 入门', color: '#22d3ee', desc: 'Anthropic 工程博客的主线：从第一个 agent 到被安全关住的 agent',
       items: ['building-effective-agents', 'writing-tools', 'context-engineering', 'harnesses', 'harness-design', 'demystifying-evals', 'contain-claude', 'unhobbling-agent-harnesses'] },
     { id: 'context', emoji: '🪟', name: 'Context 工程', color: '#14b8a6', desc: '上下文为什么是稀缺资源，以及业界的四类应对',
       items: ['lost-in-middle', 'context-rot', 'how-contexts-fail', 'context-engineering', 'manus-context', 'agent-skills', 'code-exec-mcp', 'new-rules-context-engineering'] },
     { id: 'memory', emoji: '🧠', name: 'Agent Memory', color: '#2dd4bf', desc: '从斯坦福小镇到分层记忆和 dreaming',
-      items: ['generative-agents', 'memgpt', 'coala', 'mem0', 'zep', 'components-memory'] },
+      items: ['generative-agents', 'memgpt', 'coala', 'mem0', 'zep', 'components-memory', 'langchain-persistent-agents'] },
     { id: 'evals', emoji: '🎯', name: 'Evals 速成', color: '#f59e0b', desc: '先学会衡量，再学会构建',
       items: ['hamel-evals', 'llm-judge', 'field-guide', 'evals-faq', 'eugeneyan-lessons-from-12-evals', 'demystifying-evals', 'swe-bench', 'safety-evals'] },
     { id: 'multi', emoji: '🕸️', name: '多 Agent：正反两面', color: '#f472b6', desc: '什么时候该拆，什么时候别拆',
-      items: ['multi-agent-research', 'dont-build-multi', 'cognition-multi-agents-working', 'why-mas-fail', 'scaling-agents', 'multi-agent-governance', 'fold-subagents-main-loop'] },
+      items: ['multi-agent-research', 'dont-build-multi', 'cognition-multi-agents-working', 'why-mas-fail', 'scaling-agents', 'multi-agent-governance', 'fold-subagents-main-loop', 'what-do-additional-agents-buy'] },
     { id: 'security', emoji: '🛡️', name: 'Agent 安全', color: '#f87171', desc: '靠系统边界，而不是靠模型自觉',
-      items: ['pi-tag', 'lethal-trifecta', 'owasp-llm', 'pi-patterns', 'camel', 'cc-sandboxing', 'contain-claude'] },
+      items: ['pi-tag', 'lethal-trifecta', 'owasp-llm', 'pi-patterns', 'camel', 'cc-sandboxing', 'contain-claude', 'deepmind-security-oversight'] },
     { id: 'research', emoji: '🔬', name: '研究经典', color: '#e879f9', desc: '工程师也该读的几篇论文',
       items: ['react', 'reflexion', 'lost-in-middle', 'scaling-monosemanticity', 'deepseek-r1', 'bitter-lesson'] }
   ];
